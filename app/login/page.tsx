@@ -38,7 +38,9 @@ export default function LoginPage() {
     if (role !== "admin") localStorage.removeItem("cittclass_session_v1");
     if (role === "admin") router.push("/admin");
     else if (role === "guru") router.push("/guru");
-    else setNotice(`Login demo ${roles.find(item => item.id === role)?.title} berhasil. Panel role ini akan dibuat pada tahap berikutnya.`);
+    else if (role === "siswa") router.push("/siswa");
+    else if (role === "kepsek") router.push("/kepsek");
+    else router.push("/kurikulum");
   };
 
   return <main className="login-page"><div className="login-aside"><Link className="brand brand-light" href="/"><span className="brand-mark">C</span><span>Citt<span>Class</span></span></Link><div className="login-aside-copy"><span className="eyebrow eyebrow-light">SATU RUANG UNTUK BELAJAR</span><h1>Hari ini belajar,<br/><i>esok bertumbuh.</i></h1><p>Masuk ke ruang belajar digital CittClass menggunakan akun sekolahmu.</p></div><div className="aside-note"><span><BookOpen size={17}/></span><div><b>Belajar dalam satu tempat</b><small>Materi, latihan, dan aktivitas kelasmu.</small></div></div><div className="aside-decoration"><i/><i/><i/></div><span className="aside-bottom">CITCLASS LEARNING PLATFORM · 2026</span></div>

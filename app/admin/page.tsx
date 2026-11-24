@@ -505,6 +505,434 @@ const CSS = `
   #cc-root .cc-span2{ grid-column:span 1; }
   #cc-root .cc-modal{ box-shadow:5px 5px 0 rgba(16,28,21,.8); }
 }
+
+/* ============================================================
+   VISUAL REFRESH — Cittclass Admin
+   Perubahan hanya pada presentasi visual; logika dan fitur tetap.
+   ============================================================ */
+#cc-root{
+  --paper:#F4F7FC; --paper2:#FFFFFF; --paper3:#E8EEFF; --line:#E4E9F2;
+  --ink:#17233D; --ink-soft:#75819A; --cream:#FFFFFF;
+  --green:#4F6BED; --green-deep:#17233D; --terra:#E45868; --ochre:#F2B84B; --brown:#43516D;
+  background:var(--paper); color:var(--ink); font-size:14px;
+}
+#cc-root ::selection{background:#DCE4FF;color:#17233D}
+#cc-root .cc-app{grid-template-columns:252px minmax(0,1fr);background:var(--paper)}
+#cc-root .cc-side{background:#17233D;color:#EAF0FF;border:0;padding:25px 16px 20px;box-shadow:8px 0 28px rgba(23,35,61,.06)}
+#cc-root .cc-side-brand{padding:0 8px 24px;border-bottom:1px solid rgba(234,240,255,.12);gap:12px}
+#cc-root .cc-side-brand .cc-mark{border:0;border-radius:12px;background:linear-gradient(145deg,#7C8FFF,#4F6BED);color:#fff;width:40px;height:40px;font-size:20px;box-shadow:0 7px 18px rgba(79,107,237,.3)}
+#cc-root .cc-side-brand strong{font-family:'Inter',sans-serif;font-size:19px;font-weight:800;letter-spacing:-.04em}
+#cc-root .cc-side-brand strong em{color:#91A3FF;font-style:normal}
+#cc-root .cc-side-brand small{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.13em;color:#AEBADB;opacity:1;margin-top:5px}
+#cc-root .cc-nav{margin-top:25px;gap:6px}
+#cc-root .cc-nav-label{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.13em;font-weight:700;color:#8795B8;opacity:1;padding:0 12px 10px}
+#cc-root .cc-nav-item{padding:11px 12px;border-radius:10px;gap:11px;color:#B6C1DC;font-size:13px;font-weight:500}
+#cc-root .cc-nav-item .cc-no{display:none}
+#cc-root .cc-nav-item svg{width:18px;height:18px;color:#94A3C8}
+#cc-root .cc-nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+#cc-root .cc-nav-item.on{background:linear-gradient(100deg,#4F6BED,#667DF1);color:#fff;box-shadow:0 7px 18px rgba(79,107,237,.22)}
+#cc-root .cc-nav-item.on svg{color:#fff}
+#cc-root .cc-nav-count{background:rgba(255,255,255,.18);font-family:'Inter',sans-serif;font-size:10px}
+#cc-root .cc-side-user{border-top:1px solid rgba(234,240,255,.12);padding:18px 5px 0;margin-top:20px}
+#cc-root .cc-side-user .cc-ava{border-radius:12px;border:2px solid rgba(255,255,255,.16)}
+#cc-root .cc-side-user .cc-who b{font-size:12px;color:#fff}
+#cc-root .cc-side-user .cc-who span{font-family:'Inter',sans-serif;font-size:10px;color:#AEBADB;letter-spacing:.06em}
+#cc-root .cc-side-exit{border:1px solid rgba(255,255,255,.16);border-radius:10px}
+#cc-root .cc-side-exit:hover{background:#E45868;border-color:#E45868}
+#cc-root .cc-main{min-width:0}
+#cc-root .cc-topbar{padding:23px 38px 20px;background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);align-items:center;backdrop-filter:blur(14px)}
+#cc-root .cc-topbar .cc-crumb{font-family:'Inter',sans-serif;font-size:10px;font-weight:700;letter-spacing:.12em;color:#8A95AB}
+#cc-root .cc-topbar h2{font-family:'Inter',sans-serif;font-size:23px;font-weight:750;letter-spacing:-.04em;color:#17233D;margin-top:5px}
+#cc-root .cc-topbar h2 em{font-style:normal;color:#4F6BED}
+#cc-root .cc-topbar .cc-clock{font-family:'Inter',sans-serif;font-size:11px;color:#8490A7}
+#cc-root .cc-topbar .cc-clock b{font-size:17px;font-weight:750;color:#17233D}
+#cc-root .cc-content{padding:32px 38px 64px;max-width:1500px;animation:cc-rise .24s ease}
+#cc-root .cc-greet h1{font-family:'Inter',sans-serif;font-size:clamp(28px,3vw,37px);font-weight:800;letter-spacing:-.055em;color:#17233D}
+#cc-root .cc-greet h1 em{font-style:normal;color:#4F6BED}
+#cc-root .cc-greet p{color:#75819A;font-size:14px;line-height:1.75;margin-top:10px}
+#cc-root .cc-greet p button{color:#4F6BED}
+#cc-root .cc-stats{margin-top:25px;border:0;border-radius:16px;box-shadow:none;background:transparent;gap:16px;overflow:visible}
+#cc-root .cc-stat{position:relative;padding:22px 23px;background:#fff;border:1px solid #E7EBF4!important;border-radius:15px;box-shadow:0 5px 20px rgba(28,45,86,.035);min-width:0}
+#cc-root .cc-stat:nth-child(3n+1),#cc-root .cc-stat:nth-child(even){border-left:1px solid #E7EBF4}
+#cc-root .cc-stat:nth-child(n+4){border-top:1px solid #E7EBF4}
+#cc-root .cc-stat small{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.09em;font-weight:700;color:#8994AA}
+#cc-root .cc-stat b{font-family:'Inter',sans-serif;font-size:clamp(30px,3vw,40px);font-weight:800;letter-spacing:-.05em;color:#17233D;margin-top:12px}
+#cc-root .cc-stat span{font-size:11px;color:#8994AA;margin-top:5px}
+#cc-root .cc-stat span em{color:#4F6BED}
+#cc-root .cc-home-grid{gap:22px;margin-top:26px}
+#cc-root .cc-stack{gap:22px}
+#cc-root .cc-panel{border:1px solid #E5EAF3;border-radius:15px;box-shadow:0 5px 22px rgba(28,45,86,.035);overflow:hidden}
+#cc-root .cc-panel-head{padding:17px 21px;border-bottom:1px solid #E9EDF5;gap:10px}
+#cc-root .cc-panel-head h3{font-family:'Inter',sans-serif;font-size:14px;font-weight:750;letter-spacing:-.02em;color:#24324E}
+#cc-root .cc-panel-head h3 em{font-style:normal;color:#4F6BED}
+#cc-root .cc-panel-foot{padding:12px 20px;border-top:1px solid #E9EDF5}
+#cc-root .cc-act{border-left:1px solid #E6EBF4;padding:11px 0 13px 24px}
+#cc-root .cc-act p{font-size:12.5px;color:#34415B}
+#cc-root .cc-act small{font-family:'Inter',sans-serif;font-size:10.5px;color:#8B96AA}
+#cc-root .cc-chipf{font-family:'Inter',sans-serif;font-size:10.5px;border:1px solid #E2E7F0;background:#fff;border-radius:8px;padding:6px 11px;color:#76829A}
+#cc-root .cc-chipf:hover{border-color:#A9B7FF;color:#4F6BED}
+#cc-root .cc-chipf.on{background:#EEF1FF;border-color:#DDE3FF;color:#4F6BED}
+#cc-root .cc-dist{padding:18px 20px 20px;gap:15px}
+#cc-root .cc-dist-row small{font-family:'Inter',sans-serif;font-size:10px;font-weight:700;letter-spacing:.04em;color:#8490A7}
+#cc-root .cc-dist-track{height:8px;border:0;background:#EDF1F8}
+#cc-root .cc-dist-row b{font-family:'Inter',sans-serif;font-size:11px;color:#46536D}
+#cc-root .cc-quick{padding:5px 9px}
+#cc-root .cc-quick button{padding:13px 12px;border-bottom:1px solid #EDF0F6;font-size:12.5px;color:#46536D}
+#cc-root .cc-quick button svg:first-child{color:#4F6BED}
+#cc-root .cc-quick button:hover{background:#F3F5FF;color:#344AC2;padding-left:15px}
+#cc-root .cc-quick button:hover svg:first-child{color:#4F6BED}
+#cc-root .cc-toolbar{gap:11px;margin-bottom:17px}
+#cc-root .cc-search{width:300px}
+#cc-root .cc-input,#cc-root .cc-select{background:#fff;border:1px solid #DDE4F0;border-radius:10px;padding:10px 13px;color:#263550;font-size:13px;font-weight:450;transition:border-color .15s,box-shadow .15s}
+#cc-root .cc-input::placeholder{color:#A0A9BA}
+#cc-root .cc-input:focus,#cc-root .cc-select:focus{border-color:#8092F8;box-shadow:0 0 0 3px rgba(79,107,237,.11)}
+#cc-root .cc-select{background-color:#fff}
+#cc-root .cc-label{font-family:'Inter',sans-serif;font-size:10px;font-weight:750;letter-spacing:.08em;color:#7C88A0}
+#cc-root .cc-btn{border:1px solid #DDE4F0;border-radius:10px;background:#fff;padding:10px 15px;font-size:12.5px;font-weight:650;box-shadow:none;transition:background .15s,border-color .15s,transform .15s}
+#cc-root .cc-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(23,35,61,.08);border-color:#C8D1E2}
+#cc-root .cc-btn:active{transform:translateY(0);box-shadow:none}
+#cc-root .cc-btn-primary{background:#4F6BED;border-color:#4F6BED;color:#fff;box-shadow:0 5px 12px rgba(79,107,237,.18)}
+#cc-root .cc-btn-primary:hover{background:#405CE0;border-color:#405CE0;box-shadow:0 7px 16px rgba(79,107,237,.24)}
+#cc-root .cc-btn-danger{background:#E45868;border-color:#E45868;color:#fff;box-shadow:none}
+#cc-root .cc-btn-ghost{background:#F7F8FC;border-color:#E4E9F2;color:#53617B}
+#cc-root .cc-btn-danger-ghost{border-color:#F2C9CF;color:#D84B5B}
+#cc-root .cc-iconbtn{border-radius:9px;color:#7E8AA2}
+#cc-root .cc-iconbtn:hover{background:#EEF1FF;color:#4F6BED}
+#cc-root .cc-iconbtn.danger:hover{background:#FDECEF;color:#D84B5B}
+#cc-root .cc-linkbtn{color:#4F6BED}
+#cc-root .cc-count{font-family:'Inter',sans-serif;font-size:11px;color:#8490A7}
+#cc-root .cc-twrap{border:1px solid #E4E9F2;border-radius:14px;box-shadow:0 5px 22px rgba(28,45,86,.035);overflow-x:auto}
+#cc-root .cc-twrap table{min-width:640px}
+#cc-root .cc-twrap th{background:#F7F8FC;color:#7D89A0;border-bottom:1px solid #E5EAF3;font-family:'Inter',sans-serif;font-size:9.5px;font-weight:750;letter-spacing:.09em;padding:13px 16px}
+#cc-root .cc-twrap td{padding:13px 16px;border-top:1px solid #EEF1F6;font-size:12.5px;color:#4A5771}
+#cc-root .cc-twrap tbody tr:hover{background:#F8F9FF}
+#cc-root .cc-cell-user .cc-u b{font-size:12.5px;color:#273550}
+#cc-root .cc-cell-user .cc-u span{font-family:'Inter',sans-serif;font-size:10.5px;color:#8B96AA}
+#cc-root .cc-ava{border-radius:11px;color:#fff}
+#cc-root .cc-role-admin{background:#E9EDFF;color:#465FE0;border-color:#D8DFFF}
+#cc-root .cc-role-guru{background:#E3F7EF;color:#20805D;border-color:#C9EEDD}
+#cc-root .cc-role-siswa{background:#FFF4D9;color:#9B6A0C;border-color:#F6E6B8}
+#cc-root .cc-role-kepsek{background:#FFE9E7;color:#C14E43;border-color:#F7D3D0}
+#cc-root .cc-role-kurikulum{background:#F0E9FF;color:#7852B8;border-color:#E2D7FA}
+#cc-root .cc-status.ok{color:#21956A}
+#cc-root .cc-status.ok i{background:#2AB982;box-shadow:0 0 0 3px #E0F7ED}
+#cc-root .cc-status.off{color:#D65361}
+#cc-root .cc-status.off i{background:#E45868;box-shadow:0 0 0 3px #FDECEF}
+#cc-root .cc-mj-chip{font-family:'Inter',sans-serif;font-size:10px;border:1px solid #DDE4FF;border-radius:7px;padding:4px 8px;background:#F1F3FF;color:#4F62C9}
+#cc-root .cc-overlay{background:rgba(18,29,52,.48);backdrop-filter:blur(5px)}
+#cc-root .cc-modal{border:1px solid #E3E8F2;border-radius:18px;box-shadow:0 24px 70px rgba(17,29,56,.22);overflow:hidden}
+#cc-root .cc-modal-head{padding:20px 24px;border-bottom:1px solid #E9EDF5}
+#cc-root .cc-modal-head h3{font-family:'Inter',sans-serif;font-size:17px;font-weight:750;letter-spacing:-.025em;color:#24324E}
+#cc-root .cc-modal-head p{font-size:12px;color:#8792A7}
+#cc-root .cc-modal-body{padding:22px 24px}
+#cc-root .cc-modal-foot{padding:15px 24px;border-top:1px solid #E9EDF5;background:#FBFCFE}
+#cc-root .cc-fgrid{gap:16px}
+#cc-root .cc-seg{border:1px solid #DDE4F0;border-radius:10px;background:#fff}
+#cc-root .cc-seg button{font-size:12px}
+#cc-root .cc-seg button.on{background:#4F6BED;color:#fff}
+#cc-root .cc-subnote{background:#F4F6FF;border:1px solid #E0E6FF;border-radius:10px;color:#68769A}
+#cc-root .cc-err{background:#FFF1F2;border:1px solid #F8C9CF;color:#B53C4C;border-radius:10px}
+#cc-root .cc-demo{background:#F8F9FF;border:1px dashed #CBD4F0;border-radius:12px;font-family:'Inter',sans-serif;font-size:11.5px}
+#cc-root .cc-demo b{color:#33466D}
+#cc-root .cc-demo button{font-family:'Inter',sans-serif;color:#4F6BED}
+#cc-root .cc-login{background:#F4F7FC}
+#cc-root .cc-login-left{position:relative;background:radial-gradient(circle at 15% 15%,rgba(111,133,255,.32),transparent 34%),linear-gradient(145deg,#17233D,#202F55 70%,#344A86);padding:42px 48px}
+#cc-root .cc-login-brand strong{font-family:'Inter',sans-serif;font-weight:800;letter-spacing:-.04em}
+#cc-root .cc-login-brand strong em{color:#9EADFF}
+#cc-root .cc-login-brand span{font-family:'Inter',sans-serif;border-color:rgba(255,255,255,.22);border-radius:7px}
+#cc-root .cc-login-time{font-family:'Inter',sans-serif;font-weight:750;letter-spacing:-.055em}
+#cc-root .cc-login-day{font-family:'Inter',sans-serif;color:#AAB8FF;font-size:10px;letter-spacing:.13em}
+#cc-root .cc-login-quote{border-left:2px solid #7F91F5}
+#cc-root .cc-marquee-track span{font-family:'Inter',sans-serif;letter-spacing:.16em}
+#cc-root .cc-login-right{background:#F7F8FC}
+#cc-root .cc-login-form h1{font-family:'Inter',sans-serif;font-size:32px;font-weight:800;letter-spacing:-.05em;color:#17233D}
+#cc-root .cc-login-form h1 em{font-style:normal;color:#4F6BED}
+#cc-root .cc-login-form .cc-kicker{font-family:'Inter',sans-serif;font-size:10px;font-weight:750;letter-spacing:.13em}
+#cc-root .cc-login-sub{color:#7B87A0}
+#cc-root .cc-login-foot{font-family:'Inter',sans-serif;color:#929CB0}
+#cc-root .cc-splash .cc-mark{border:0;background:#4F6BED;color:#fff;border-radius:12px}
+#cc-root .cc-toast{background:#17233D;border-radius:12px;box-shadow:0 10px 28px rgba(23,35,61,.18)}
+#cc-root .cc-day b{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.1em;color:#8591A8}
+#cc-root .cc-mj-item,#cc-root .cc-tch-item{border-radius:11px}
+#cc-root .cc-mj-item:hover,#cc-root .cc-tch-item:hover{background:#F5F7FF}
+#cc-root .cc-mj-item.on,#cc-root .cc-tch-item.on{border-color:#DDE4FF;background:#F5F7FF;box-shadow:0 3px 10px rgba(79,107,237,.07)}
+#cc-root .cc-mj-code{font-family:'Inter',sans-serif;border:1px solid #DDE4F0;border-radius:8px;background:#fff;color:#4F6BED}
+#cc-root .cc-mj-info span,#cc-root .cc-tch-info span{font-family:'Inter',sans-serif;font-size:10.5px;color:#8A95AA}
+#cc-root .cc-tch-detail-head{border-bottom:1px solid #E9EDF5}
+#cc-root .cc-tch-name h3{font-family:'Inter',sans-serif;font-size:19px;font-weight:750}
+#cc-root .cc-tch-name p,#cc-root .cc-subjects h4{font-family:'Inter',sans-serif;color:#8994AA}
+#cc-root .cc-chip{background:#F4F6FF;border:1px solid #DDE4FF;color:#455BC9}
+#cc-root .cc-chip button:hover{background:#E45868;color:#fff}
+#cc-root .cc-nav-item:focus-visible,#cc-root button:focus-visible{outline-color:#8092F8}
+#cc-root ::-webkit-scrollbar-thumb{background:#CDD5E5;border:2px solid var(--paper)}
+@media(max-width:960px){
+ #cc-root .cc-app{grid-template-columns:1fr}
+ #cc-root .cc-side{padding:13px 14px 12px;box-shadow:0 5px 18px rgba(23,35,61,.08)}
+ #cc-root .cc-side-brand{padding:0 5px 10px;border-bottom:0}
+ #cc-root .cc-side-brand .cc-mark{width:34px;height:34px;font-size:17px}
+ #cc-root .cc-side-brand strong{font-size:17px}
+ #cc-root .cc-nav{margin-top:3px;gap:5px}
+ #cc-root .cc-nav-item{padding:9px 11px;font-size:12px}
+ #cc-root .cc-topbar{padding:16px 20px}
+ #cc-root .cc-content{padding:22px 20px 48px}
+ #cc-root .cc-stats{gap:10px}
+ #cc-root .cc-stat{padding:17px}
+ #cc-root .cc-home-grid,#cc-root .cc-two{gap:18px}
+}
+@media(max-width:560px){
+ #cc-root .cc-topbar{align-items:flex-start;gap:10px}
+ #cc-root .cc-topbar .cc-clock{font-size:9px}
+ #cc-root .cc-topbar .cc-clock b{font-size:14px}
+ #cc-root .cc-content{padding:19px 13px 38px}
+ #cc-root .cc-stats{grid-template-columns:1fr 1fr}
+ #cc-root .cc-stat{padding:15px 13px}
+ #cc-root .cc-stat small{font-size:9px;letter-spacing:.04em}
+ #cc-root .cc-stat b{font-size:29px}
+ #cc-root .cc-page-head{align-items:flex-start;flex-direction:column}
+ #cc-root .cc-toolbar{align-items:stretch}
+ #cc-root .cc-search{width:100%}
+ #cc-root .cc-tspacer{display:none}
+ #cc-root .cc-modal-body{padding:18px 16px}
+ #cc-root .cc-modal-head,#cc-root .cc-modal-foot{padding:16px}
+ #cc-root .cc-login-left{padding:28px 23px 22px}
+ #cc-root .cc-login-right{padding:35px 22px}
+}
+
+
+/* ============================================================
+   REFERENSI VISUAL SISWA — diterapkan ke panel admin
+   Layout, komponen, dan fitur tetap; hanya gaya visual.
+   ============================================================ */
+#cc-root{
+  --paper:#F6F8FC; --paper2:#FFFFFF; --paper3:#EDF3FF; --line:#E5EAF3;
+  --ink:#14213D; --ink-soft:#7A879D; --cream:#FFFFFF;
+  --green:#2864F0; --green-deep:#17315C; --terra:#E65B65; --ochre:#F3B547; --brown:#52627D;
+  background:#F6F8FC;color:#14213D;font-family:'Inter',sans-serif;
+}
+#cc-root .cc-app{grid-template-columns:286px minmax(0,1fr);background:#F6F8FC;min-height:100vh}
+#cc-root .cc-side{background:#fff;color:#17233D;border-right:1px solid #E5EAF3;box-shadow:none;padding:26px 22px 20px}
+#cc-root .cc-side-brand{padding:0 10px 25px;border-bottom:0;gap:13px}
+#cc-root .cc-side-brand .cc-mark{width:42px;height:42px;border:0;border-radius:13px;background:#2864F0;color:#fff;font-size:21px;box-shadow:none}
+#cc-root .cc-side-brand strong{font-family:'Inter',sans-serif;font-size:21px;font-weight:800;letter-spacing:-.045em;color:#17233D}
+#cc-root .cc-side-brand strong em{font-style:normal;color:#2864F0}
+#cc-root .cc-side-brand small{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.15em;color:#9AA6B8;font-weight:700}
+#cc-root .cc-nav{margin-top:19px;gap:7px}
+#cc-root .cc-nav-label{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.15em;font-weight:800;color:#A0ABBC;padding:0 13px 10px}
+#cc-root .cc-nav-item{position:relative;padding:13px 14px;border-radius:12px;gap:12px;color:#667792;font-size:13px;font-weight:650;transition:background .16s,color .16s}
+#cc-root .cc-nav-item svg{width:19px;height:19px;color:#70819D}
+#cc-root .cc-nav-item .cc-no{display:none}
+#cc-root .cc-nav-item:hover{background:#F4F7FC;color:#2864F0}
+#cc-root .cc-nav-item.on{background:#EDF3FF;color:#2864F0;box-shadow:none}
+#cc-root .cc-nav-item.on:before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:4px;border-radius:0 5px 5px 0;background:#2864F0}
+#cc-root .cc-nav-item.on svg{color:#2864F0}
+#cc-root .cc-nav-count{background:#FFF0DC;color:#B86A0B;font-family:'Inter',sans-serif;font-size:10px;font-weight:700}
+#cc-root .cc-side-user{border-top:1px solid #E9EDF4;padding:17px 5px 0;margin-top:20px}
+#cc-root .cc-side-user .cc-ava{border:0;border-radius:50%;background:#EAF1FF;color:#2864F0}
+#cc-root .cc-side-user .cc-who b{font-size:12px;color:#17233D}
+#cc-root .cc-side-user .cc-who span{font-family:'Inter',sans-serif;font-size:10px;color:#8794A9;letter-spacing:0}
+#cc-root .cc-side-exit{border:1px solid #E5EAF3;border-radius:10px;color:#71809A}
+#cc-root .cc-side-exit:hover{background:#FFF0F1;border-color:#F5D1D5;color:#D84E5A}
+#cc-root .cc-main{min-width:0;background:#F6F8FC}
+#cc-root .cc-topbar{padding:22px 36px;background:#fff;border-bottom:1px solid #E5EAF3;backdrop-filter:none;box-shadow:none}
+#cc-root .cc-topbar .cc-crumb{font-family:'Inter',sans-serif;font-size:12px;font-weight:500;letter-spacing:0;color:#8190A7}
+#cc-root .cc-topbar h2{font-family:'Inter',sans-serif;font-size:23px;font-weight:750;letter-spacing:-.04em;color:#14213D;margin-top:4px}
+#cc-root .cc-topbar h2 em{font-style:normal;color:#2864F0}
+#cc-root .cc-topbar .cc-clock{font-family:'Inter',sans-serif;font-size:11px;color:#8190A7}
+#cc-root .cc-topbar .cc-clock b{font-size:16px;font-weight:750;color:#14213D}
+#cc-root .cc-content{padding:32px 36px 58px;max-width:1600px;animation:cc-rise .24s ease}
+#cc-root .cc-greet h1{font-family:'Inter',sans-serif;font-size:clamp(27px,2.8vw,36px);font-weight:800;letter-spacing:-.055em;color:#14213D}
+#cc-root .cc-greet h1 em{font-style:normal;color:#2864F0}
+#cc-root .cc-greet p{color:#7A879D;font-size:13px;line-height:1.75;margin-top:8px}
+#cc-root .cc-greet p button{color:#2864F0}
+#cc-root .cc-stats{margin-top:25px;border:0;border-radius:0;box-shadow:none;background:transparent;gap:16px;overflow:visible}
+#cc-root .cc-stat{padding:21px 22px;background:#fff;border:1px solid #E5EAF3!important;border-radius:15px;box-shadow:none;min-width:0}
+#cc-root .cc-stat:nth-child(n){border-left:1px solid #E5EAF3!important;border-top:1px solid #E5EAF3!important}
+#cc-root .cc-stat small{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:0;font-weight:500;color:#8290A6}
+#cc-root .cc-stat b{font-family:'Inter',sans-serif;font-size:clamp(28px,2.7vw,36px);font-weight:800;letter-spacing:-.045em;color:#14213D;margin-top:8px}
+#cc-root .cc-stat span{font-size:11px;color:#8794A9;margin-top:5px}
+#cc-root .cc-stat span em{color:#2864F0}
+#cc-root .cc-home-grid{gap:19px;margin-top:21px}
+#cc-root .cc-stack{gap:19px}
+#cc-root .cc-panel{background:#fff;border:1px solid #E5EAF3;border-radius:17px;box-shadow:none;overflow:hidden}
+#cc-root .cc-panel-head{padding:18px 22px;border-bottom:1px solid #EDF0F6;gap:10px}
+#cc-root .cc-panel-head h3{font-family:'Inter',sans-serif;font-size:15px;font-weight:750;letter-spacing:-.025em;color:#14213D}
+#cc-root .cc-panel-head h3 em{font-style:normal;color:#2864F0}
+#cc-root .cc-panel-foot{padding:13px 21px;border-top:1px solid #EDF0F6}
+#cc-root .cc-act{border-left:1px solid #E7ECF4;padding:11px 0 13px 22px}
+#cc-root .cc-act p{font-size:12.5px;color:#465671}
+#cc-root .cc-act small{font-family:'Inter',sans-serif;font-size:10.5px;color:#8794A9}
+#cc-root .cc-chipf{font-family:'Inter',sans-serif;font-size:10.5px;border:1px solid #E3E9F2;background:#fff;border-radius:8px;padding:6px 11px;color:#76849B}
+#cc-root .cc-chipf:hover{border-color:#B8CAFF;color:#2864F0}
+#cc-root .cc-chipf.on{background:#EDF3FF;border-color:#DCE7FF;color:#2864F0}
+#cc-root .cc-dist{padding:18px 21px 20px;gap:15px}
+#cc-root .cc-dist-row small{font-family:'Inter',sans-serif;font-size:10px;font-weight:700;letter-spacing:.04em;color:#8290A6}
+#cc-root .cc-dist-track{height:8px;border:0;background:#EDF1F8}
+#cc-root .cc-dist-row b{font-family:'Inter',sans-serif;font-size:11px;color:#465671}
+#cc-root .cc-quick{padding:5px 9px}
+#cc-root .cc-quick button{padding:13px 12px;border-bottom:1px solid #EDF0F6;font-size:12.5px;color:#465671}
+#cc-root .cc-quick button svg:first-child{color:#2864F0}
+#cc-root .cc-quick button:hover{background:#F4F7FF;color:#2459D8;padding-left:15px}
+#cc-root .cc-toolbar{gap:11px;margin-bottom:17px}
+#cc-root .cc-search{width:300px}
+#cc-root .cc-input,#cc-root .cc-select{background:#fff;border:1px solid #DDE5F0;border-radius:10px;padding:10px 13px;color:#263550;font-size:13px;font-weight:450;transition:border-color .15s,box-shadow .15s}
+#cc-root .cc-input::placeholder{color:#A0AABC}
+#cc-root .cc-input:focus,#cc-root .cc-select:focus{border-color:#8AA8FF;box-shadow:0 0 0 3px rgba(40,100,240,.10)}
+#cc-root .cc-select{background-color:#fff}
+#cc-root .cc-label{font-family:'Inter',sans-serif;font-size:10px;font-weight:750;letter-spacing:.08em;color:#7C8AA1}
+#cc-root .cc-btn{border:1px solid #DDE5F0;border-radius:10px;background:#fff;padding:10px 15px;font-size:12.5px;font-weight:650;box-shadow:none;transition:background .15s,border-color .15s,transform .15s}
+#cc-root .cc-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(23,35,61,.07);border-color:#C8D5E7}
+#cc-root .cc-btn:active{transform:translateY(0);box-shadow:none}
+#cc-root .cc-btn-primary{background:#2864F0;border-color:#2864F0;color:#fff;box-shadow:none}
+#cc-root .cc-btn-primary:hover{background:#1F56D8;border-color:#1F56D8;box-shadow:0 5px 13px rgba(40,100,240,.18)}
+#cc-root .cc-btn-danger{background:#E45868;border-color:#E45868;color:#fff;box-shadow:none}
+#cc-root .cc-btn-ghost{background:#F7F9FC;border-color:#E4EAF3;color:#53627D}
+#cc-root .cc-btn-danger-ghost{border-color:#F2C9CF;color:#D84B5B}
+#cc-root .cc-iconbtn{border-radius:9px;color:#7E8AA2}
+#cc-root .cc-iconbtn:hover{background:#EDF3FF;color:#2864F0}
+#cc-root .cc-iconbtn.danger:hover{background:#FDECEF;color:#D84B5B}
+#cc-root .cc-linkbtn{color:#2864F0}
+#cc-root .cc-count{font-family:'Inter',sans-serif;font-size:11px;color:#8490A7}
+#cc-root .cc-twrap{border:1px solid #E4EAF3;border-radius:14px;box-shadow:none;overflow-x:auto;background:#fff}
+#cc-root .cc-twrap table{min-width:640px}
+#cc-root .cc-twrap th{background:#F8FAFD;color:#7D8AA0;border-bottom:1px solid #E5EAF3;font-family:'Inter',sans-serif;font-size:9.5px;font-weight:750;letter-spacing:.09em;padding:13px 16px}
+#cc-root .cc-twrap td{padding:13px 16px;border-top:1px solid #EEF1F6;font-size:12.5px;color:#4A5771}
+#cc-root .cc-twrap tbody tr:hover{background:#F8FAFF}
+#cc-root .cc-cell-user .cc-u b{font-size:12.5px;color:#273550}
+#cc-root .cc-cell-user .cc-u span{font-family:'Inter',sans-serif;font-size:10.5px;color:#8B96AA}
+#cc-root .cc-ava{border-radius:11px;color:#fff}
+#cc-root .cc-role-admin{background:#E9F0FF;color:#2864D8;border-color:#D8E4FF}
+#cc-root .cc-role-guru{background:#E3F7EF;color:#20805D;border-color:#C9EEDD}
+#cc-root .cc-role-siswa{background:#FFF4D9;color:#9B6A0C;border-color:#F6E6B8}
+#cc-root .cc-role-kepsek{background:#FFE9E7;color:#C14E43;border-color:#F7D3D0}
+#cc-root .cc-role-kurikulum{background:#F0E9FF;color:#7852B8;border-color:#E2D7FA}
+#cc-root .cc-status.ok{color:#21956A}
+#cc-root .cc-status.ok i{background:#2AB982;box-shadow:0 0 0 3px #E0F7ED}
+#cc-root .cc-status.off{color:#D65361}
+#cc-root .cc-status.off i{background:#E45868;box-shadow:0 0 0 3px #FDECEF}
+#cc-root .cc-mj-chip{font-family:'Inter',sans-serif;font-size:10px;border:1px solid #DDE7FF;border-radius:7px;padding:4px 8px;background:#F1F5FF;color:#2864D8}
+#cc-root .cc-overlay{background:rgba(18,29,52,.40);backdrop-filter:blur(5px)}
+#cc-root .cc-modal{border:1px solid #E3EAF4;border-radius:17px;box-shadow:0 24px 70px rgba(17,29,56,.18);overflow:hidden}
+#cc-root .cc-modal-head{padding:20px 24px;border-bottom:1px solid #E9EDF5}
+#cc-root .cc-modal-head h3{font-family:'Inter',sans-serif;font-size:17px;font-weight:750;letter-spacing:-.025em;color:#24324E}
+#cc-root .cc-modal-head p{font-size:12px;color:#8792A7}
+#cc-root .cc-modal-body{padding:22px 24px}
+#cc-root .cc-modal-foot{padding:15px 24px;border-top:1px solid #E9EDF5;background:#FBFCFE}
+#cc-root .cc-fgrid{gap:16px}
+#cc-root .cc-seg{border:1px solid #DDE5F0;border-radius:10px;background:#fff}
+#cc-root .cc-seg button{font-size:12px}
+#cc-root .cc-seg button.on{background:#2864F0;color:#fff}
+#cc-root .cc-subnote{background:#F2F6FF;border:1px solid #DFE8FF;border-radius:10px;color:#68769A}
+#cc-root .cc-err{background:#FFF1F2;border:1px solid #F8C9CF;color:#B53C4C;border-radius:10px}
+#cc-root .cc-demo{background:#F8FAFF;border:1px dashed #CBD8F0;border-radius:12px;font-family:'Inter',sans-serif;font-size:11.5px}
+#cc-root .cc-demo b{color:#33466D}
+#cc-root .cc-demo button{font-family:'Inter',sans-serif;color:#2864F0}
+#cc-root .cc-login{background:#F6F8FC}
+#cc-root .cc-login-left{position:relative;background:linear-gradient(145deg,#17315C,#2456A6 75%,#3977DB);padding:42px 48px}
+#cc-root .cc-login-brand strong{font-family:'Inter',sans-serif;font-weight:800;letter-spacing:-.04em}
+#cc-root .cc-login-brand strong em{color:#AFC6FF}
+#cc-root .cc-login-brand span{font-family:'Inter',sans-serif;border-color:rgba(255,255,255,.22);border-radius:7px}
+#cc-root .cc-login-time{font-family:'Inter',sans-serif;font-weight:750;letter-spacing:-.055em}
+#cc-root .cc-login-day{font-family:'Inter',sans-serif;color:#B8CEFF;font-size:10px;letter-spacing:.13em}
+#cc-root .cc-login-quote{border-left:2px solid #9CB9FF}
+#cc-root .cc-marquee-track span{font-family:'Inter',sans-serif;letter-spacing:.16em}
+#cc-root .cc-login-right{background:#F8FAFD}
+#cc-root .cc-login-form h1{font-family:'Inter',sans-serif;font-size:32px;font-weight:800;letter-spacing:-.05em;color:#17233D}
+#cc-root .cc-login-form h1 em{font-style:normal;color:#2864F0}
+#cc-root .cc-login-form .cc-kicker{font-family:'Inter',sans-serif;font-size:10px;font-weight:750;letter-spacing:.13em}
+#cc-root .cc-login-sub{color:#7B87A0}
+#cc-root .cc-login-foot{font-family:'Inter',sans-serif;color:#929CB0}
+#cc-root .cc-splash .cc-mark{border:0;background:#2864F0;color:#fff;border-radius:12px}
+#cc-root .cc-toast{background:#17315C;border-radius:12px;box-shadow:0 10px 28px rgba(23,49,92,.16)}
+#cc-root .cc-day b{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.1em;color:#8591A8}
+#cc-root .cc-mj-item,#cc-root .cc-tch-item{border-radius:11px}
+#cc-root .cc-mj-item:hover,#cc-root .cc-tch-item:hover{background:#F5F8FF}
+#cc-root .cc-mj-item.on,#cc-root .cc-tch-item.on{border-color:#DDE7FF;background:#F5F8FF;box-shadow:0 3px 10px rgba(40,100,240,.05)}
+#cc-root .cc-mj-code{font-family:'Inter',sans-serif;border:1px solid #DDE5F0;border-radius:8px;background:#fff;color:#2864F0}
+#cc-root .cc-mj-info span,#cc-root .cc-tch-info span{font-family:'Inter',sans-serif;font-size:10.5px;color:#8A95AA}
+#cc-root .cc-tch-detail-head{border-bottom:1px solid #E9EDF5}
+#cc-root .cc-tch-name h3{font-family:'Inter',sans-serif;font-size:19px;font-weight:750}
+#cc-root .cc-tch-name p,#cc-root .cc-subjects h4{font-family:'Inter',sans-serif;color:#8994AA}
+#cc-root .cc-chip{background:#F2F6FF;border:1px solid #DDE7FF;color:#285BD0}
+#cc-root .cc-chip button:hover{background:#E45868;color:#fff}
+#cc-root .cc-nav-item:focus-visible,#cc-root button:focus-visible{outline-color:#8AA8FF}
+#cc-root ::-webkit-scrollbar-thumb{background:#CDD7E7;border:2px solid var(--paper)}
+@media(max-width:960px){
+ #cc-root .cc-app{grid-template-columns:1fr}
+ #cc-root .cc-side{padding:13px 14px 12px;box-shadow:0 5px 18px rgba(23,35,61,.05);border-right:0;border-bottom:1px solid #E5EAF3}
+ #cc-root .cc-side-brand{padding:0 5px 10px;border-bottom:0}
+ #cc-root .cc-side-brand .cc-mark{width:34px;height:34px;font-size:17px}
+ #cc-root .cc-side-brand strong{font-size:17px}
+ #cc-root .cc-nav{margin-top:3px;gap:5px}
+ #cc-root .cc-nav-item{padding:9px 11px;font-size:12px}
+ #cc-root .cc-nav-item.on:before{display:none}
+ #cc-root .cc-topbar{padding:16px 20px}
+ #cc-root .cc-content{padding:22px 20px 48px}
+ #cc-root .cc-stats{gap:10px}
+ #cc-root .cc-stat{padding:17px}
+ #cc-root .cc-home-grid,#cc-root .cc-two{gap:18px}
+}
+@media(max-width:560px){
+ #cc-root .cc-topbar{align-items:flex-start;gap:10px}
+ #cc-root .cc-topbar .cc-clock{font-size:9px}
+ #cc-root .cc-topbar .cc-clock b{font-size:14px}
+ #cc-root .cc-content{padding:19px 13px 38px}
+ #cc-root .cc-stats{grid-template-columns:1fr 1fr}
+ #cc-root .cc-stat{padding:15px 13px}
+ #cc-root .cc-stat small{font-size:9px;letter-spacing:.04em}
+ #cc-root .cc-stat b{font-size:29px}
+ #cc-root .cc-page-head{align-items:flex-start;flex-direction:column}
+ #cc-root .cc-toolbar{align-items:stretch}
+ #cc-root .cc-search{width:100%}
+ #cc-root .cc-tspacer{display:none}
+ #cc-root .cc-modal-body{padding:18px 16px}
+ #cc-root .cc-modal-head,#cc-root .cc-modal-foot{padding:16px}
+ #cc-root .cc-login-left{padding:28px 23px 22px}
+ #cc-root .cc-login-right{padding:35px 22px}
+}
+
+
+/* --- FIX: modal responsif dan area form dapat di-scroll --- */
+#cc-root .cc-overlay{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#cc-root .cc-modal{
+  max-height:90vh;
+  max-height:90dvh;
+  min-height:0;
+  overflow:hidden;
+}
+#cc-root .cc-modal-head{
+  flex:0 0 auto;
+}
+#cc-root .cc-modal > form{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+#cc-root .cc-modal-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#cc-root .cc-modal-foot{
+  flex:0 0 auto;
+}
+
+
+/* --- Tata letak baru: tabel kelas dan siswa --- */
+#cc-root .cc-class-student-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.4fr);gap:18px;align-items:start}
+#cc-root .cc-click-row{cursor:pointer;transition:background .13s}
+#cc-root .cc-click-row:hover{background:#F5F7FF}
+#cc-root .cc-click-row.selected{background:#EEF3FF;box-shadow:inset 3px 0 0 #2864F0}
+#cc-root .cc-click-row td:first-child{padding-left:18px}
+@media(max-width:1100px){#cc-root .cc-class-student-grid{grid-template-columns:1fr}}
+
 `;
 
 /* ---------------- Komponen kecil ---------------- */
@@ -869,33 +1297,127 @@ function PageHome({ db, adminName, goto }: { db: DB; adminName: string; goto: (p
   );
 }
 
-/* ---------------- Halaman: Manajemen Kelas ---------------- */
-function PageClasses({ classes, majors, users, onSave, onDeactivate }: {
+/* ---------------- Halaman: Manajemen Jurusan ---------------- */
+function PageClasses({ classes, majors, users, onSave, onDeactivate, onSaveMajor, onDeleteMajor }: {
   classes: SchoolClass[]; majors: Major[]; users: User[];
   onSave: (data: Omit<SchoolClass, "id">, editingId: string | null) => string | null;
   onDeactivate: (id: string) => void;
+  onSaveMajor: (data: { code: string; name: string; desc: string }, editingId: string | null) => string | null;
+  onDeleteMajor: (id: string) => void;
 }) {
-  const [q, setQ] = useState("");
-  const [modal, setModal] = useState<SchoolClass | "new" | null>(null);
-  const [del, setDel] = useState<SchoolClass | null>(null);
-  const [err, setErr] = useState("");
+  const [selectedMajorId, setSelectedMajorId] = useState<string | null>(null);
+  const [majorModal, setMajorModal] = useState<{ open: boolean; editing: Major | null } | null>(null);
+  const [majorToDelete, setMajorToDelete] = useState<Major | null>(null);
+  const [classModal, setClassModal] = useState<SchoolClass | "new" | null>(null);
+  const [classToDeactivate, setClassToDeactivate] = useState<SchoolClass | null>(null);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
   const teachers = users.filter(u => u.role === "guru" && u.status === "aktif");
-  const filtered = classes.filter(c => `${c.name} ${c.level} ${c.homeroom}`.toLowerCase().includes(q.toLowerCase()));
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const selectedMajor = majors.find(m => m.id === selectedMajorId) ?? null;
+  const majorClasses = classes.filter(c => c.majorId === selectedMajorId);
+  const filteredMajors = majors.filter(m => `${m.code} ${m.name}`.toLowerCase().includes(query.toLowerCase()));
+
+  const saveClass = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const problem = onSave({ name: String(form.get("name") ?? "").trim(), level: String(form.get("level") ?? "X"), majorId: String(form.get("majorId") ?? ""), homeroom: String(form.get("homeroom") ?? ""), year: String(form.get("year") ?? "2026/2027"), status: String(form.get("status") ?? "aktif") as Status }, modal !== "new" && modal ? modal.id : null);
-    if (problem) { setErr(problem); return; }
-    setModal(null); setErr("");
+    const problem = onSave({
+      name: String(form.get("name") ?? "").trim(),
+      level: String(form.get("level") ?? "X"),
+      majorId: selectedMajorId ?? "",
+      homeroom: String(form.get("homeroom") ?? ""),
+      year: String(form.get("year") ?? "2026/2027"),
+      status: String(form.get("status") ?? "aktif") as Status,
+    }, classModal !== "new" && classModal ? classModal.id : null);
+    if (problem) { setError(problem); return; }
+    setClassModal(null); setError("");
   };
+
+  if (selectedMajor) {
+    return <div>
+      <div className="cc-page-head">
+        <div>
+          <button className="cc-btn" onClick={() => { setSelectedMajorId(null); setQuery(""); }} style={{ marginBottom: 10 }}>
+            <Icon name="arrowLeft" size={14} />Kembali ke daftar jurusan
+          </button>
+          <p className="cc-page-sub">Daftar kelas pada jurusan {selectedMajor.code} — {selectedMajor.name}.</p>
+        </div>
+        <button className="cc-btn cc-btn-primary" onClick={() => setClassModal("new")}>
+          <Icon name="plus" size={15} />Tambah Kelas
+        </button>
+      </div>
+      <section className="cc-panel">
+        <div className="cc-panel-head">
+          <h3>Kelas <em>{selectedMajor.code}</em></h3>
+          <span className="cc-spacer" />
+          <span className="cc-count">{majorClasses.length} kelas</span>
+        </div>
+        {majorClasses.length === 0 ? <EmptyState icon="layers" title="Belum ada kelas" sub={`Tambahkan kelas pertama untuk jurusan ${selectedMajor.code}.`} /> : (
+          <div className="cc-twrap"><table className="cc-table">
+            <thead><tr><th>KELAS</th><th>WALI KELAS</th><th>JUMLAH MURID</th><th>TAHUN AJARAN</th><th>STATUS</th><th /></tr></thead>
+            <tbody>{majorClasses.map(c => (
+              <tr key={c.id}>
+                <td><b>{c.name}</b><small>Tingkat {c.level}</small></td>
+                <td>{c.homeroom || "Belum ditentukan"}</td>
+                <td>{users.filter(u => u.role === "siswa" && u.kelas === c.name).length} murid</td>
+                <td>{c.year}</td>
+                <td><span className={`cc-status ${c.status === "aktif" ? "ok" : "off"}`}><i />{c.status === "aktif" ? "Aktif" : "Nonaktif"}</span></td>
+                <td><div className="cc-row-actions">
+                  <button className="cc-iconbtn" title="Edit kelas" aria-label={`Edit ${c.name}`} onClick={() => setClassModal(c)}><Icon name="pencil" size={14} /></button>
+                  {c.status === "aktif" && <button className="cc-iconbtn danger" title="Nonaktifkan kelas" aria-label={`Nonaktifkan ${c.name}`} onClick={() => setClassToDeactivate(c)}><Icon name="trash" size={14} /></button>}
+                </div></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </section>
+
+      {classModal && <Modal open title={classModal === "new" ? "Tambah kelas" : "Edit kelas"} sub={`Lengkapi informasi kelas untuk jurusan ${selectedMajor.code}.`} onClose={() => { setClassModal(null); setError(""); }}>
+        <form onSubmit={saveClass}>
+          <div className="cc-modal-body">
+            <div className="cc-field"><label className="cc-label">Nama kelas <b>*</b></label><input name="name" className="cc-input" required placeholder={`Contoh: XI ${selectedMajor.code} 1`} defaultValue={classModal === "new" ? "" : classModal.name} /></div>
+            <div className="cc-form-grid">
+              <div className="cc-field"><label className="cc-label">Tingkat <b>*</b></label><select name="level" className="cc-select" defaultValue={classModal === "new" ? "X" : classModal.level}><option>X</option><option>XI</option><option>XII</option></select></div>
+              <div className="cc-field"><label className="cc-label">Tahun ajaran <b>*</b></label><input name="year" className="cc-input" required defaultValue={classModal === "new" ? "2026/2027" : classModal.year} /></div>
+            </div>
+            <div className="cc-field"><label className="cc-label">Wali kelas</label><select name="homeroom" className="cc-select" defaultValue={classModal === "new" ? "" : classModal.homeroom}><option value="">Belum ditentukan</option>{teachers.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}</select></div>
+            <div className="cc-field"><label className="cc-label">Status</label><select name="status" className="cc-select" defaultValue={classModal === "new" ? "aktif" : classModal.status}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
+            {error && <div className="cc-err"><Icon name="info" size={15} />{error}</div>}
+          </div>
+          <div className="cc-modal-foot"><button type="button" className="cc-btn" onClick={() => setClassModal(null)}>Batal</button><button type="submit" className="cc-btn cc-btn-primary"><Icon name="check" size={15} />Simpan kelas</button></div>
+        </form>
+      </Modal>}
+      <ConfirmModal open={!!classToDeactivate} title="Nonaktifkan kelas?" confirmLabel="Nonaktifkan" onClose={() => setClassToDeactivate(null)} message={<>Kelas <strong>{classToDeactivate?.name}</strong> akan dinonaktifkan. Data siswa tetap tersimpan.</>} onConfirm={() => { if (classToDeactivate) onDeactivate(classToDeactivate.id); setClassToDeactivate(null); }} />
+    </div>;
+  }
+
   return <div>
-    <div className="cc-page-head"><div><p className="cc-page-sub">Atur rombongan belajar, wali kelas, dan tahun ajaran.</p></div><button className="cc-btn cc-btn-primary" onClick={() => setModal("new")}><Icon name="plus" size={15}/>Tambah Kelas</button></div>
+    <div className="cc-page-head"><div><p className="cc-page-sub">Pilih jurusan untuk melihat seluruh kelas, wali kelas, dan jumlah murid di dalamnya.</p></div><button className="cc-btn cc-btn-primary" onClick={() => setMajorModal({ open: true, editing: null })}><Icon name="plus" size={15} />Tambah Jurusan</button></div>
     <section className="cc-panel">
-      <div className="cc-panel-head"><h3>Daftar <em>Kelas</em></h3><div className="cc-tools"><input className="cc-input" placeholder="Cari kelas atau wali kelas…" value={q} onChange={e => setQ(e.target.value)} aria-label="Cari kelas"/><span className="cc-count">{filtered.length} kelas</span></div></div>
-      {filtered.length === 0 ? <EmptyState icon="layers" title="Kelas belum tersedia" sub="Tambahkan kelas untuk mulai menata rombongan belajar."/> : <div className="cc-twrap"><table className="cc-table"><thead><tr><th>KELAS</th><th>JURUSAN</th><th>WALI KELAS</th><th>SISWA</th><th>TAHUN AJARAN</th><th>STATUS</th><th/></tr></thead><tbody>{filtered.map(c => <tr key={c.id}><td><b>{c.name}</b><small>Tingkat {c.level}</small></td><td>{majors.find(m => m.id === c.majorId)?.code ?? "—"}</td><td>{c.homeroom || "Belum ditentukan"}</td><td>{users.filter(u => u.role === "siswa" && u.kelas === c.name).length}</td><td>{c.year}</td><td><span className={`cc-status ${c.status === "aktif" ? "ok" : "off"}`}><i/>{c.status === "aktif" ? "Aktif" : "Nonaktif"}</span></td><td><div className="cc-row-actions"><button className="cc-iconbtn" title="Edit kelas" aria-label={`Edit ${c.name}`} onClick={() => setModal(c)}><Icon name="pencil" size={14}/></button>{c.status === "aktif" && <button className="cc-iconbtn danger" title="Nonaktifkan kelas" aria-label={`Nonaktifkan ${c.name}`} onClick={() => setDel(c)}><Icon name="trash" size={14}/></button>}</div></td></tr>)}</tbody></table></div>}
+      <div className="cc-panel-head"><h3>Daftar <em>Jurusan</em></h3><div className="cc-tools"><input className="cc-input" placeholder="Cari kode atau nama jurusan…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Cari jurusan" /><span className="cc-count">{filteredMajors.length} jurusan</span></div></div>
+      {filteredMajors.length === 0 ? <EmptyState icon="layers" title="Jurusan belum tersedia" sub="Tambahkan jurusan untuk mulai mengelola kelas." /> : (
+        <div className="cc-twrap"><table className="cc-table">
+          <thead><tr><th>KODE</th><th>NAMA JURUSAN</th><th>JUMLAH KELAS</th><th>JUMLAH MURID</th><th>AKSI</th></tr></thead>
+          <tbody>{filteredMajors.map(m => {
+            const majorClassesCount = classes.filter(c => c.majorId === m.id).length;
+            const studentCount = users.filter(u => u.role === "siswa" && u.jurusanId === m.id).length;
+            return <tr key={m.id} className="cc-click-row" onClick={() => setSelectedMajorId(m.id)}>
+              <td><span className="cc-mj-chip">{m.code}</span></td>
+              <td><b>{m.name}</b><small>{m.desc}</small></td>
+              <td>{majorClassesCount} kelas</td><td>{studentCount} murid</td>
+              <td><div className="cc-row-actions" onClick={e => e.stopPropagation()}>
+                <button className="cc-iconbtn" title="Lihat kelas" aria-label={`Lihat kelas jurusan ${m.code}`} onClick={() => setSelectedMajorId(m.id)}><Icon name="arrowRight" size={14} /></button>
+                <button className="cc-iconbtn green" title="Edit jurusan" aria-label={`Edit ${m.name}`} onClick={() => setMajorModal({ open: true, editing: m })}><Icon name="pencil" size={14} /></button>
+                <button className="cc-iconbtn danger" title="Hapus jurusan" aria-label={`Hapus ${m.name}`} onClick={() => setMajorToDelete(m)}><Icon name="trash" size={14} /></button>
+              </div></td>
+            </tr>;
+          })}</tbody>
+        </table></div>
+      )}
     </section>
-    {modal && <Modal open title={modal === "new" ? "Tambah kelas" : "Edit kelas"} sub="Lengkapi informasi rombongan belajar." onClose={() => { setModal(null); setErr(""); }}><form onSubmit={save}><div className="cc-modal-body"><div className="cc-field"><label className="cc-label">Nama kelas <b>*</b></label><input name="name" className="cc-input" required placeholder="Contoh: XII PPLG 1" defaultValue={modal === "new" ? "" : modal.name}/></div><div className="cc-form-grid"><div className="cc-field"><label className="cc-label">Tingkat <b>*</b></label><select name="level" className="cc-select" defaultValue={modal === "new" ? "X" : modal.level}><option>X</option><option>XI</option><option>XII</option></select></div><div className="cc-field"><label className="cc-label">Jurusan <b>*</b></label><select name="majorId" className="cc-select" required defaultValue={modal === "new" ? "" : modal.majorId}><option value="" disabled>Pilih jurusan</option>{majors.map(m => <option key={m.id} value={m.id}>{m.code} — {m.name}</option>)}</select></div></div><div className="cc-field"><label className="cc-label">Wali kelas</label><select name="homeroom" className="cc-select" defaultValue={modal === "new" ? "" : modal.homeroom}><option value="">Belum ditentukan</option>{teachers.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}</select></div><div className="cc-form-grid"><div className="cc-field"><label className="cc-label">Tahun ajaran <b>*</b></label><input name="year" className="cc-input" required defaultValue={modal === "new" ? "2026/2027" : modal.year}/></div><div className="cc-field"><label className="cc-label">Status</label><select name="status" className="cc-select" defaultValue={modal === "new" ? "aktif" : modal.status}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div></div>{err && <div className="cc-err"><Icon name="info" size={15}/>{err}</div>}</div><div className="cc-modal-foot"><button type="button" className="cc-btn" onClick={() => setModal(null)}>Batal</button><button type="submit" className="cc-btn cc-btn-primary"><Icon name="check" size={15}/>Simpan kelas</button></div></form></Modal>}
-    <ConfirmModal open={!!del} title="Nonaktifkan kelas?" confirmLabel="Nonaktifkan" onClose={() => setDel(null)} message={<>Kelas <strong>{del?.name}</strong> akan dinonaktifkan. Data siswa dan riwayat tetap tersimpan.</>} onConfirm={() => { if (del) onDeactivate(del.id); setDel(null); }}/>
+    <MajorModal open={!!majorModal?.open} initial={majorModal?.editing ?? null} onClose={() => setMajorModal(null)} onSave={onSaveMajor} />
+    <ConfirmModal open={!!majorToDelete} title="Hapus jurusan?" onClose={() => setMajorToDelete(null)}
+      message={<>Jurusan <strong>{majorToDelete?.name}</strong> akan dihapus. Data kelas yang terhubung tidak ikut terhapus, tetapi perlu diperiksa kembali.</>}
+      onConfirm={() => { if (majorToDelete) onDeleteMajor(majorToDelete.id); setMajorToDelete(null); }} />
   </div>;
 }
 
@@ -982,126 +1504,71 @@ function PageAccounts({ users, majors, currentUserId, onSave, onDelete }:
   );
 }
 
-/* ---------------- Halaman: Jurusan & Siswa ---------------- */
-function PageMajors({ majors, users, onSaveMajor, onDeleteMajor, onSaveUser, onDeleteUser }:
-  {
-    majors: Major[]; users: User[];
-    onSaveMajor: (d: { code: string; name: string; desc: string }, editingId: string | null) => string | null;
-    onDeleteMajor: (id: string) => void;
-    onSaveUser: (f: UserFormState, editingId: string | null) => string | null;
-    onDeleteUser: (id: string) => void;
-  }) {
-  const [selId, setSelId] = useState<string | "all">("all");
-  const [q, setQ] = useState("");
-  const [mjModal, setMjModal] = useState<{ open: boolean; editing: Major | null } | null>(null);
-  const [mjDel, setMjDel] = useState<Major | null>(null);
-  const [swModal, setSwModal] = useState<{ open: boolean; editing: User | null } | null>(null);
-  const [swDel, setSwDel] = useState<User | null>(null);
-
-  const siswaAll = useMemo(() => users.filter(u => u.role === "siswa"), [users]);
-  const listSiswa = useMemo(() => siswaAll
-    .filter(u => selId === "all" || u.jurusanId === selId)
+/* ---------------- Halaman: Kelas & Siswa ---------------- */
+function PageMajors({ classes, majors, users, onSaveUser, onDeleteUser }: {
+  classes: SchoolClass[]; majors: Major[]; users: User[];
+  onSaveUser: (f: UserFormState, editingId: string | null) => string | null;
+  onDeleteUser: (id: string) => void;
+}) {
+  const [selectedClass, setSelectedClass] = useState<string | "all">("all");
+  const [studentQuery, setStudentQuery] = useState("");
+  const [studentModal, setStudentModal] = useState<{ open: boolean; editing: User | null } | null>(null);
+  const [studentToDeactivate, setStudentToDeactivate] = useState<User | null>(null);
+  const students = useMemo(() => users.filter(u => u.role === "siswa"), [users]);
+  const selectedClassData = classes.find(c => c.id === selectedClass);
+  const visibleStudents = useMemo(() => students
+    .filter(u => selectedClass === "all" || u.kelas === selectedClassData?.name)
     .filter(u => {
-      const s = q.trim().toLowerCase();
-      return !s || u.name.toLowerCase().includes(s) || (u.nis ?? "").includes(s);
+      const q = studentQuery.trim().toLowerCase();
+      return !q || u.name.toLowerCase().includes(q) || (u.nis ?? "").toLowerCase().includes(q);
     })
-    .sort((a, b) => a.name.localeCompare(b.name)), [siswaAll, selId, q]);
+    .sort((a, b) => a.name.localeCompare(b.name)), [students, selectedClass, selectedClassData, studentQuery]);
 
-  const selMajor = majors.find(m => m.id === selId);
-
-  return (
-    <div className="cc-two">
+  return <div>
+    <div className="cc-page-head"><div><p className="cc-page-sub">Pilih kelas untuk menyaring daftar murid secara otomatis.</p></div><button className="cc-btn cc-btn-primary" onClick={() => setStudentModal({ open: true, editing: null })}><Icon name="plus" size={15} />Tambah Siswa</button></div>
+    <div className="cc-class-student-grid">
       <section className="cc-panel">
-        <div className="cc-panel-head">
-          <h3>Jurusan</h3>
-          <span className="cc-spacer" />
-          <button className="cc-btn" onClick={() => setMjModal({ open: true, editing: null })}><Icon name="plus" size={14} />Tambah</button>
-        </div>
-        <div className="cc-mj-list">
-          <div className={`cc-mj-item${selId === "all" ? " on" : ""}`} role="button" tabIndex={0}
-            onClick={() => setSelId("all")} onKeyDown={e => { if (e.key === "Enter") setSelId("all"); }}>
-            <span className="cc-mj-code">ALL</span>
-            <span className="cc-mj-info"><b>Semua jurusan</b><span>{siswaAll.length} siswa</span></span>
-          </div>
-          {majors.map(m => {
-            const c = siswaAll.filter(u => u.jurusanId === m.id).length;
-            return (
-              <div key={m.id} className={`cc-mj-item${selId === m.id ? " on" : ""}`} role="button" tabIndex={0}
-                onClick={() => setSelId(m.id)} onKeyDown={e => { if (e.key === "Enter") setSelId(m.id); }}>
-                <span className="cc-mj-code">{m.code}</span>
-                <span className="cc-mj-info"><b>{m.name}</b><span>{c} siswa</span></span>
-                <span style={{ display: "flex" }} onClick={e => e.stopPropagation()}>
-                  <button className="cc-iconbtn green" title="Edit jurusan" aria-label={`Edit ${m.name}`} onClick={() => setMjModal({ open: true, editing: m })}><Icon name="pencil" size={14} /></button>
-                  <button className="cc-iconbtn danger" title="Hapus jurusan" aria-label={`Hapus ${m.name}`} onClick={() => setMjDel(m)}><Icon name="trash" size={14} /></button>
-                </span>
-              </div>
-            );
-          })}
-          {majors.length === 0 && <div className="cc-empty"><b>Belum ada jurusan</b><p>Tambahkan jurusan pertama sekolahmu.</p></div>}
-        </div>
+        <div className="cc-panel-head"><h3>Data <em>Kelas</em></h3><span className="cc-spacer" /><span className="cc-count">{classes.length} kelas</span></div>
+        <div className="cc-twrap"><table className="cc-table">
+          <thead><tr><th>KELAS</th><th>JURUSAN</th><th>MURID</th></tr></thead>
+          <tbody>
+            <tr className={`cc-click-row${selectedClass === "all" ? " selected" : ""}`} onClick={() => setSelectedClass("all")}>
+              <td><b>Semua Kelas</b><small>Seluruh rombongan belajar</small></td><td>—</td><td>{students.length}</td>
+            </tr>
+            {classes.map(c => <tr key={c.id} className={`cc-click-row${selectedClass === c.id ? " selected" : ""}`} onClick={() => setSelectedClass(c.id)}>
+              <td><b>{c.name}</b><small>{c.status === "aktif" ? "Aktif" : "Nonaktif"}</small></td>
+              <td>{majors.find(m => m.id === c.majorId)?.code ?? "—"}</td>
+              <td>{students.filter(u => u.kelas === c.name).length}</td>
+            </tr>)}
+          </tbody>
+        </table></div>
       </section>
 
-      <section>
-        <div className="cc-toolbar">
-          <div className="cc-search">
-            <Icon name="search" size={15} />
-            <input className="cc-input" placeholder="Cari nama atau NIS siswa…" value={q} onChange={e => setQ(e.target.value)} aria-label="Cari siswa" />
-          </div>
-          <span className="cc-tspacer" />
-          <button className="cc-btn cc-btn-primary" onClick={() => setSwModal({ open: true, editing: null })}><Icon name="plus" size={15} />Tambah Siswa</button>
+      <section className="cc-panel">
+        <div className="cc-panel-head"><h3>Data <em>Siswa</em></h3><span className="cc-spacer" /><span className="cc-count">{visibleStudents.length} siswa</span></div>
+        <div className="cc-toolbar" style={{ padding: "14px 18px 4px" }}>
+          <div className="cc-search"><Icon name="search" size={15} /><input className="cc-input" placeholder="Cari nama atau NIS siswa…" value={studentQuery} onChange={e => setStudentQuery(e.target.value)} aria-label="Cari siswa" /></div>
         </div>
-        <p className="cc-count">{listSiswa.length} siswa{selMajor ? ` di jurusan ${selMajor.code}` : ""}</p>
+        <p className="cc-count" style={{ padding: "4px 20px 10px" }}>{selectedClassData ? `Menampilkan siswa kelas ${selectedClassData.name}` : "Menampilkan siswa dari seluruh kelas"}</p>
         <div className="cc-twrap">
-          {listSiswa.length === 0
-            ? <EmptyState title="Tidak ada siswa" sub="Coba ubah filter jurusan atau tambahkan siswa baru." />
-            : (
-              <table>
-                <thead>
-                  <tr><th>Siswa</th><th>NIS</th><th>Jurusan</th><th>Kelas</th><th>Status</th><th style={{ textAlign: "right" }}>Aksi</th></tr>
-                </thead>
-                <tbody>
-                  {listSiswa.map(u => {
-                    const m = majors.find(x => x.id === u.jurusanId);
-                    return (
-                      <tr key={u.id}>
-                        <td>
-                          <div className="cc-cell-user">
-                            <Avatar user={u} size={36} />
-                            <div className="cc-u"><b>{u.name}</b><span>{u.email}</span></div>
-                          </div>
-                        </td>
-                        <td><span className="mono" style={{ fontSize: 12 }}>{u.nis ?? "—"}</span></td>
-                        <td>{m ? <span className="cc-mj-chip">{m.code}</span> : <span style={{ color: "var(--ink-soft)" }}>—</span>}</td>
-                        <td>{u.kelas ?? "—"}</td>
-                        <td>
-                          <span className={`cc-status ${u.status === "aktif" ? "ok" : "off"}`}><i />{u.status === "aktif" ? "Aktif" : "Nonaktif"}</span>
-                        </td>
-                        <td className="cc-td-actions">
-                          <button className="cc-iconbtn green" title="Edit siswa" aria-label={`Edit ${u.name}`} onClick={() => setSwModal({ open: true, editing: u })}><Icon name="pencil" size={15} /></button>
-      <button className="cc-iconbtn danger" title="Nonaktifkan siswa" aria-label={`Nonaktifkan ${u.name}`} onClick={() => setSwDel(u)}><Icon name="trash" size={15} /></button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+          {visibleStudents.length === 0 ? <EmptyState title="Tidak ada siswa" sub="Belum ada siswa pada kelas ini atau kata kunci tidak cocok." /> : (
+            <table className="cc-table">
+              <thead><tr><th>NAMA SISWA</th><th>NIS</th><th>KELAS</th><th>STATUS</th><th /></tr></thead>
+              <tbody>{visibleStudents.map(u => <tr key={u.id}>
+                <td><div className="cc-cell-user"><Avatar user={u} size={32} /><div className="cc-u"><b>{u.name}</b><span>{u.email}</span></div></div></td>
+                <td><span className="mono" style={{ fontSize: 12 }}>{u.nis ?? "—"}</span></td>
+                <td>{u.kelas ?? "—"}</td>
+                <td><span className={`cc-status ${u.status === "aktif" ? "ok" : "off"}`}><i />{u.status === "aktif" ? "Aktif" : "Nonaktif"}</span></td>
+                <td className="cc-td-actions"><button className="cc-iconbtn green" title="Edit siswa" aria-label={`Edit ${u.name}`} onClick={() => setStudentModal({ open: true, editing: u })}><Icon name="pencil" size={14} /></button><button className="cc-iconbtn danger" title="Nonaktifkan siswa" aria-label={`Nonaktifkan ${u.name}`} onClick={() => setStudentToDeactivate(u)}><Icon name="trash" size={14} /></button></td>
+              </tr>)}</tbody>
+            </table>
+          )}
         </div>
       </section>
-
-      <MajorModal open={!!mjModal?.open} initial={mjModal?.editing ?? null} onClose={() => setMjModal(null)} onSave={onSaveMajor} />
-      <AccountModal open={!!swModal?.open} initial={swModal?.editing ?? null} lockRole="siswa" majors={majors}
-        onClose={() => setSwModal(null)} onSave={onSaveUser} />
-      <ConfirmModal open={!!mjDel} title="Hapus jurusan?" onClose={() => setMjDel(null)}
-        message={<>Jurusan <strong>{mjDel?.name}</strong> akan dihapus. {mjDel && siswaAll.filter(u => u.jurusanId === mjDel.id).length > 0
-          ? <><strong>{siswaAll.filter(u => u.jurusanId === mjDel.id).length} siswa</strong> akan dilepas dari jurusan ini.</>
-          : "Tidak ada siswa yang terdampak."}</>}
-        onConfirm={() => { if (mjDel) onDeleteMajor(mjDel.id); setMjDel(null); }} />
-      <ConfirmModal open={!!swDel} title="Nonaktifkan akun siswa?" confirmLabel="Nonaktifkan" onClose={() => setSwDel(null)}
-        message={<>Akun siswa <strong>{swDel?.name}</strong> akan dinonaktifkan. Riwayat pembelajaran tetap tersimpan.</>}
-        onConfirm={() => { if (swDel) onDeleteUser(swDel.id); setSwDel(null); }} />
     </div>
-  );
+    <AccountModal open={!!studentModal?.open} initial={studentModal?.editing ?? null} lockRole="siswa" majors={majors} onClose={() => setStudentModal(null)} onSave={onSaveUser} />
+    <ConfirmModal open={!!studentToDeactivate} title="Nonaktifkan akun siswa?" confirmLabel="Nonaktifkan" onClose={() => setStudentToDeactivate(null)} message={<>Akun siswa <strong>{studentToDeactivate?.name}</strong> akan dinonaktifkan. Riwayat pembelajaran tetap tersimpan.</>} onConfirm={() => { if (studentToDeactivate) onDeleteUser(studentToDeactivate.id); setStudentToDeactivate(null); }} />
+  </div>;
 }
 
 /* ---------------- Halaman: Guru & Mapel ---------------- */
@@ -1371,16 +1838,16 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
 const NAV: { key: PageKey; no: string; label: string; icon: string }[] = [
   { key: "home", no: "01", label: "Beranda", icon: "home" },
   { key: "accounts", no: "02", label: "Kelola Akun", icon: "users" },
-  { key: "classes", no: "03", label: "Manajemen Kelas", icon: "layers" },
-  { key: "majors", no: "04", label: "Jurusan & Siswa", icon: "layers" },
+  { key: "classes", no: "03", label: "Manajemen Jurusan", icon: "layers" },
+  { key: "majors", no: "04", label: "Kelas & Siswa", icon: "users" },
   { key: "teachers", no: "05", label: "Guru & Mapel", icon: "book" },
   { key: "activity", no: "06", label: "Aktivitas", icon: "activity" },
 ];
 const PAGE_META: Record<PageKey, { crumb: string; title: ReactNode }> = {
   home: { crumb: "Beranda", title: <>Beranda <em>Admin</em></> },
   accounts: { crumb: "Kelola Akun", title: <>Kelola <em>Akun</em></> },
-  classes: { crumb: "Manajemen Kelas", title: <>Manajemen <em>Kelas</em></> },
-  majors: { crumb: "Jurusan & Siswa", title: <>Jurusan &amp; <em>Siswa</em></> },
+  classes: { crumb: "Manajemen Jurusan", title: <>Manajemen <em>Jurusan</em></> },
+  majors: { crumb: "Kelas & Siswa", title: <>Kelas &amp; <em>Siswa</em></> },
   teachers: { crumb: "Guru & Mapel", title: <>Guru &amp; <em>Mata Pelajaran</em></> },
   activity: { crumb: "Aktivitas", title: <>Aktivitas <em>Terbaru</em></> },
 };
@@ -1392,6 +1859,7 @@ export default function CittclassAdmin() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [page, setPage] = useState<PageKey>("home");
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   /* Muat "database" & sesi dari localStorage saat pertama kali */
   useEffect(() => {
@@ -1611,7 +2079,7 @@ export default function CittclassAdmin() {
         <div className="cc-side-user">
           <Avatar user={sessionUser} size={38} />
           <div className="cc-who"><b>{sessionUser.name}</b><span>Administrator</span></div>
-          <button className="cc-side-exit" onClick={logout} title="Keluar" aria-label="Keluar"><Icon name="logout" size={16} /></button>
+          <button className="cc-side-exit" onClick={() => setShowLogoutConfirm(true)} title="Keluar" aria-label="Keluar"><Icon name="logout" size={16} /></button>
         </div>
       </aside>
 
@@ -1629,10 +2097,9 @@ export default function CittclassAdmin() {
             <PageAccounts users={db.users} majors={db.majors} currentUserId={sessionUser.id}
               onSave={saveUser} onDelete={deleteUser} />
           )}
-          {page === "classes" && <PageClasses classes={db.classes} majors={db.majors} users={db.users} onSave={saveClass} onDeactivate={deactivateClass} />}
+          {page === "classes" && <PageClasses classes={db.classes} majors={db.majors} users={db.users} onSave={saveClass} onDeactivate={deactivateClass} onSaveMajor={saveMajor} onDeleteMajor={deleteMajor} />}
           {page === "majors" && (
-            <PageMajors majors={db.majors} users={db.users}
-              onSaveMajor={saveMajor} onDeleteMajor={deleteMajor}
+            <PageMajors classes={db.classes} majors={db.majors} users={db.users}
               onSaveUser={saveUser} onDeleteUser={deleteUser} />
           )}
           {page === "teachers" && (
@@ -1644,6 +2111,17 @@ export default function CittclassAdmin() {
       </div>
 
       <ToastHost toasts={toasts} />
+      <ConfirmModal
+        open={showLogoutConfirm}
+        title="Keluar dari panel admin?"
+        message="Kamu akan mengakhiri sesi administrator dan kembali ke halaman login CittClass. Kamu perlu masuk lagi untuk membuka panel admin."
+        confirmLabel="Ya, kembali ke login"
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={() => {
+          setShowLogoutConfirm(false);
+          logout();
+        }}
+      />
     </div>
   );
 }
