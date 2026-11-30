@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardCheck, ClipboardList, Clock3, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, MoreHorizontal, Search, ShieldCheck, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import StudentLivePanel from "./student-live-panel";
 
 type PanelRole = "siswa" | "kepsek" | "kurikulum";
 type StudentSection = "dashboard" | "materials" | "quizzes" | "assignments" | "projects" | "exams" | "grades" | "profile";
@@ -37,12 +38,6 @@ const learningMaterials = [
   { title: "Mengenal CSS Layout", subject: "Pemrograman Web", teacher: "Hendra Gunawan", type: "Video", date: "8 Okt 2026", progress: 65 },
   { title: "Basis Data Relasional", subject: "Basis Data", teacher: "Ratna Kusuma", type: "PDF", date: "9 Okt 2026", progress: 0 },
   { title: "Prinsip Desain Antarmuka", subject: "Desain Antarmuka", teacher: "Bagus Wicaksono", type: "Video", date: "10 Okt 2026", progress: 0 },
-];
-const initialTasks: StudentTask[] = [
-  { title: "Membangun Halaman Web Responsif", subject: "Pemrograman Web", teacher: "Hendra Gunawan", due: "20 Okt 2026", status: "Belum dikerjakan" },
-  { title: "Latihan Query SELECT", subject: "Basis Data", teacher: "Ratna Kusuma", due: "22 Okt 2026", status: "Sedang dikerjakan" },
-  { title: "Refleksi Materi Desain", subject: "Desain Antarmuka", teacher: "Bagus Wicaksono", due: "16 Okt 2026", status: "Dinilai" },
-  { title: "Project Profil Portofolio", subject: "Pemrograman Web", teacher: "Hendra Gunawan", due: "25 Okt 2026", status: "Belum dikerjakan" },
 ];
 const quizzes: QuizData[] = [
   { title: "Quiz CSS Layout dan Flexbox", subject: "Pemrograman Web", teacher: "Hendra Gunawan", questions: 20, duration: "30 menit", due: "21 Okt 2026", status: "Belum dikerjakan" },
@@ -97,14 +92,6 @@ export default function RolePanel({ role }: { role: PanelRole }) {
   const [monitorSection, setMonitorSection] = useState<MonitorSection>("dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [tasks, setTasks] = useState(initialTasks);
-  const [notice, setNotice] = useState("");
-  const [activeMaterial, setActiveMaterial] = useState<string | null>(null);
-  const [quiz, setQuiz] = useState<QuizData | null>(null);
-  const [quizStarted, setQuizStarted] = useState(false);
-  const [completedQuizTitles, setCompletedQuizTitles] = useState<string[]>([]);
-  const [answer, setAnswer] = useState<number | null>(null);
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [selectedClass, setSelectedClass] = useState("Semua kelas");
   const [range, setRange] = useState("Semester Ganjil 2026/2027");
   const nav = role === "siswa" ? studentNav : monitorNav[role];
@@ -114,8 +101,9 @@ export default function RolePanel({ role }: { role: PanelRole }) {
   useEffect(() => {
     if (localStorage.getItem("cittclass_demo_role") !== role) { router.replace("/login"); return; }
     const saved = localStorage.getItem("cittclass_demo_name");
-    setName(role === "siswa" ? "Aisyah" : role === "kepsek" ? "Suryana" : "Nurul");
-    if (saved) setName(role === "siswa" ? "Aisyah" : role === "kepsek" ? "Suryana" : "Nurul");
+    const defaultName = role === "siswa" ? "Aisyah Putri Ramadhani"
+      : role === "kepsek" ? "Drs. Suryana Hadi, M.Pd." : "Nurul Hidayati, S.Pd.";
+    setName(saved || defaultName);
     setAuthorized(true);
   }, [role, router]);
 
@@ -125,10 +113,9 @@ export default function RolePanel({ role }: { role: PanelRole }) {
   const switchSection = (id: StudentSection | MonitorSection) => {
     if (role === "siswa") setStudentSection(id as StudentSection);
     else setMonitorSection(id as MonitorSection);
-    setQuery(""); setMobileOpen(false); setActiveMaterial(null); setQuizStarted(false); setQuiz(null);
+    setQuery(""); setMobileOpen(false);
   };
   const signOut = () => { localStorage.removeItem("cittclass_demo_role"); localStorage.removeItem("cittclass_demo_name"); localStorage.removeItem("cittclass_session_v1"); router.replace("/login"); };
-  const submitQuiz = () => { if (quiz) setCompletedQuizTitles(previous => [...new Set([...previous, quiz.title])]); setQuizStarted(false); setConfirmSubmit(false); setQuiz(null); setAnswer(null); setNotice("Quiz berhasil dikumpulkan pada pratinjau ini."); window.setTimeout(() => setNotice(""), 3500); };
 
   if (!authorized) return <main className="role-loading"><span className="role-brand-mark">C</span><p>Menyiapkan {roleTitles[role].toLowerCase()}…</p></main>;
 
@@ -138,25 +125,21 @@ export default function RolePanel({ role }: { role: PanelRole }) {
       <Link href="/" className="role-brand"><span className="role-brand-mark">C</span><span>Citt<span>Class</span><small>{roleTitles[role].toUpperCase()}</small></span></Link>
       <div className="role-school"><span className="role-school-emblem">S</span><span><b>SMK Negeri 2 Nusantara</b><small>Tahun Ajaran 2026/2027</small></span><ChevronDown size={14}/></div>
       <span className="role-nav-caption">MENU UTAMA</span>
-      <nav className="role-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={currentSection === id ? "active" : ""} onClick={() => switchSection(id)}><Icon size={17}/><span>{label}</span>{role === "siswa" && id === "assignments" && <i>2</i>}</button>)}</nav>
+      <nav className="role-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={currentSection === id ? "active" : ""} onClick={() => switchSection(id)}><Icon size={17}/><span>{label}</span></button>)}</nav>
       <div className="role-sidebar-bottom"><div className="role-help"><span><ShieldCheck size={17}/></span><b>{role === "siswa" ? "Butuh bantuan belajar?" : "Akses monitoring"}</b><small>{role === "siswa" ? "Hubungi guru mata pelajaranmu." : "Data ditampilkan untuk pemantauan."}</small></div><button className="role-logout" onClick={signOut}><LogOut size={16}/>Keluar dari akun</button></div>
     </aside>
     <main className="role-main">
-      <header className="role-topbar"><div className="role-top-left"><button className="role-menu-button" onClick={() => setMobileOpen(true)} aria-label="Buka menu"><Menu size={19}/></button><div className="role-breadcrumb">{roleTitles[role]} <span>/</span> {currentTitle}</div></div><div className="role-top-actions"><span className="role-year"><span/>{range}<ChevronDown size={13}/></span><button className="role-icon-button" aria-label="Notifikasi"><Bell size={17}/><i/></button><div className="role-profile"><span className="role-avatar">{role === "siswa" ? "AP" : role === "kepsek" ? "SH" : "NH"}</span><span><b>{role === "siswa" ? "Aisyah Putri Ramadhani" : role === "kepsek" ? "Drs. Suryana Hadi, M.Pd." : "Nurul Hidayati, S.Pd."}</b><small>{role === "siswa" ? "Siswa · XII RPL 1" : role === "kepsek" ? "Kepala Sekolah" : "Wakil Kepala Sekolah · Kurikulum"}</small></span><ChevronDown size={13}/></div></div></header>
+      <header className="role-topbar"><div className="role-top-left"><button className="role-menu-button" onClick={() => setMobileOpen(true)} aria-label="Buka menu"><Menu size={19}/></button><div className="role-breadcrumb">{roleTitles[role]} <span>/</span> {currentTitle}</div></div><div className="role-top-actions"><span className="role-year"><span/>{range}<ChevronDown size={13}/></span><button className="role-icon-button" aria-label="Notifikasi"><Bell size={17}/><i/></button><div className="role-profile"><span className="role-avatar">{name.split(" ").filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span><span><b>{name}</b><small>{role === "siswa" ? "Siswa" : role === "kepsek" ? "Kepala Sekolah" : "Kurikulum"}</small></span><ChevronDown size={13}/></div></div></header>
       <div className="role-content">
         <div className="role-heading"><div><span className="role-date"><CalendarDays size={13}/>{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><h1>{role === "siswa" && studentSection === "dashboard" ? `Selamat datang, ${name}` : currentTitle}<span>{role === "siswa" && studentSection === "dashboard" ? " ✦" : ""}</span></h1><p>{role === "siswa" ? studentSection === "dashboard" ? "Lanjutkan kegiatan belajar dan lihat progresmu hari ini." : "Semua informasi yang kamu perlukan untuk belajar di sekolah." : role === "kepsek" ? "Gambaran umum aktivitas sekolah dan perkembangan pembelajaran." : "Pantau pelaksanaan akademik, kelas, dan aktivitas pembelajaran."}</p></div>{role !== "siswa" && <label className="role-range"><span>Periode pantauan</span><select value={range} onChange={e => setRange(e.target.value)}><option>Semester Ganjil 2026/2027</option><option>Semester Genap 2025/2026</option></select></label>}</div>
-        {notice && <div className="role-notice"><Check size={15}/>{notice}<button onClick={() => setNotice("")} aria-label="Tutup"><X size={14}/></button></div>}
-        {role === "siswa" ? <StudentContent section={studentSection} tasks={tasks} setTasks={setTasks} setStudentSection={setStudentSection} setActiveMaterial={setActiveMaterial} activeMaterial={activeMaterial} setQuiz={setQuiz} completedQuizTitles={completedQuizTitles} /> : <MonitoringContent role={role} section={monitorSection} query={query} setQuery={setQuery} students={filteredStudents} teachers={filteredTeachers} tasks={filteredTasks} selectedClass={selectedClass} setSelectedClass={setSelectedClass} setSection={setMonitorSection} />}
+        {role === "siswa" ? <StudentLivePanel section={studentSection} /> : <MonitoringContent role={role} section={monitorSection} query={query} setQuery={setQuery} students={filteredStudents} teachers={filteredTeachers} tasks={filteredTasks} selectedClass={selectedClass} setSelectedClass={setSelectedClass} setSection={setMonitorSection} />}
       </div>
       <footer className="role-footer"><span>© 2026 CittClass</span><span>{role === "siswa" ? "Terus bertumbuh, satu pelajaran setiap hari." : "Pratinjau monitoring sekolah · data simulasi"}</span><Link href="/login">Pusat bantuan</Link></footer>
     </main>
-    {quiz && !quizStarted && <div className="role-modal-layer" onMouseDown={e => { if (e.target === e.currentTarget) setQuiz(null); }}><section className="role-modal"><button className="role-modal-close" onClick={() => setQuiz(null)} aria-label="Tutup"><X size={18}/></button><span className="role-modal-icon"><CircleHelp size={21}/></span><span className="role-overline">KONFIRMASI QUIZ</span><h2>Mulai quiz sekarang?</h2><p>{quiz.title}</p><div className="quiz-facts"><span><b>{quiz.questions}</b><small>Jumlah soal</small></span><span><b>{quiz.duration}</b><small>Durasi</small></span><span><b>1 kali</b><small>Kesempatan</small></span></div><div className="quiz-rules"><b>Sebelum mulai</b><ul><li>Pastikan koneksi internet stabil.</li><li>Waktu dimulai setelah quiz dibuka.</li><li>Jangan menutup halaman sebelum mengirim jawaban.</li></ul><small>Aturan waktu dan kesempatan harus divalidasi server saat backend terhubung.</small></div><div className="role-modal-actions"><button className="role-secondary-button" onClick={() => setQuiz(null)}>Batalkan</button><button className="role-primary-button" onClick={() => { setQuizStarted(true); setAnswer(null); }}>Mulai quiz <ArrowRight size={16}/></button></div></section></div>}
-    {quiz && quizStarted && <div className="role-modal-layer"><section className="role-modal quiz-attempt"><div className="attempt-header"><button className="role-secondary-button" onClick={() => setQuizStarted(false)}><ArrowLeft size={15}/>Keluar</button><span><b>{quiz.title}</b><small>Soal 1 dari {quiz.questions} · Timer demo 30:00</small></span><span className="attempt-timer"><Clock3 size={15}/>30:00</span></div><div className="attempt-progress"><i/></div><h2>Tag HTML mana yang digunakan untuk judul utama halaman?</h2><p>Pilih satu jawaban yang paling tepat.</p><div className="answer-options">{["<h1>", "<header>", "<title>", "<strong>"].map((option,index)=><button key={option} className={answer===index?"chosen":""} onClick={() => setAnswer(index)}><i>{String.fromCharCode(65+index)}</i><span>{option}</span>{answer===index&&<Check size={16}/>}</button>)}</div><div className="attempt-footer"><span>Jawaban akan tersimpan otomatis pada pratinjau.</span><button className="role-primary-button" onClick={() => setConfirmSubmit(true)}>Kirim jawaban <ArrowRight size={15}/></button></div></section></div>}
-    {confirmSubmit && <div className="role-modal-layer"><section className="role-modal confirm-quiz"><span className="role-modal-icon"><ClipboardCheck size={21}/></span><h2>Kirim jawaban quiz?</h2><p>{answer===null?"Kamu belum memilih jawaban untuk soal ini. Kamu tetap dapat mengirim quiz.":"Pastikan jawabanmu sudah diperiksa. Setelah dikirim, percobaan tidak dapat dibuka kembali."}</p><div className="role-modal-actions"><button className="role-secondary-button" onClick={() => setConfirmSubmit(false)}>Periksa lagi</button><button className="role-primary-button" onClick={submitQuiz}>Kirim quiz</button></div></section></div>}
   </div>;
 }
 
-function StudentContent({ section, tasks, setTasks, setStudentSection, setActiveMaterial, activeMaterial, setQuiz, completedQuizTitles }: { section: StudentSection; tasks: StudentTask[]; setTasks: (fn: (prev: StudentTask[]) => StudentTask[]) => void; setStudentSection: (section: StudentSection) => void; setActiveMaterial: (v: string | null) => void; activeMaterial: string | null; setQuiz: (q: QuizData) => void; completedQuizTitles: string[] }) {
+export function StudentContent({ section, tasks, setTasks, setStudentSection, setActiveMaterial, activeMaterial, setQuiz, completedQuizTitles }: { section: StudentSection; tasks: StudentTask[]; setTasks: (fn: (prev: StudentTask[]) => StudentTask[]) => void; setStudentSection: (section: StudentSection) => void; setActiveMaterial: (v: string | null) => void; activeMaterial: string | null; setQuiz: (q: QuizData) => void; completedQuizTitles: string[] }) {
   const [subject, setSubject] = useState("Semua mata pelajaran");
   const [search, setSearch] = useState("");
   const dueTasks = tasks.filter(t => t.status !== "Dinilai" && t.status !== "Sudah dikumpulkan");

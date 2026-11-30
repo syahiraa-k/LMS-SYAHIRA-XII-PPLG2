@@ -5,7 +5,7 @@
    File tunggal untuk app/page.tsx (Next.js App Router)
    ============================================================ */
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import type { ReactNode, FormEvent } from "react";
 /* ---------------- Tipe data ---------------- */
 type Role = "admin" | "guru" | "siswa" | "kepsek" | "kurikulum";
@@ -26,9 +26,10 @@ interface User {
   jurusanId?: string;
   kelas?: string;
   subjects?: string[];
+  specialty?: string;
 }
 interface Major { id: string; code: string; name: string; desc: string; }
-interface SchoolClass { id: string; name: string; level: string; majorId: string; homeroom: string; year: string; status: Status; }
+interface SchoolClass { id: string; backendId?: number; name: string; level: string; majorId: string; homeroom: string; year: string; status: Status; }
 interface Activity { id: string; ts: number; actor: string; action: string; target?: string; kind: ActivityKind; }
 interface DB { users: User[]; majors: Major[]; classes: SchoolClass[]; activities: Activity[]; }
 interface Toast { id: string; msg: string; type: "ok" | "err"; }
@@ -39,7 +40,9 @@ interface UserFormState {
 
 /* ---------------- Konstanta ---------------- */
 const DB_KEY = "cittclass_db_v1";
-const SESSION_KEY = "cittclass_session_v1";
+const ADMIN_USER_SESSION_KEY = "cittclass_admin_user_id";
+const ADMIN_BACKEND_SESSION_KEY = "cittclass_admin_session_v1";
+const BACKEND_SESSION_KEY = "cittclass_session_v1";
 
 const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin", guru: "Guru", siswa: "Siswa",
@@ -894,34 +897,32 @@ const CSS = `
 /* --- FIX: modal responsif dan area form dapat di-scroll --- */
 #cc-root .cc-overlay{
   overflow-y:auto;
+  min-height:100vh;
+  min-height:100dvh;
+  align-items:flex-start;
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
 #cc-root .cc-modal{
-  max-height:90vh;
-  max-height:90dvh;
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px);
   min-height:0;
-  overflow:hidden;
-}
-#cc-root .cc-modal-head{
-  flex:0 0 auto;
-}
-#cc-root .cc-modal > form{
-  display:flex;
-  flex:1 1 auto;
-  flex-direction:column;
-  min-height:0;
-  overflow:hidden;
-}
-#cc-root .cc-modal-body{
-  flex:1 1 auto;
-  min-height:0;
+  display:block;
+  overflow-x:hidden;
   overflow-y:auto;
+  margin-block:auto;
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
-#cc-root .cc-modal-foot{
-  flex:0 0 auto;
+#cc-root .cc-modal > form{
+  display:block;
+  max-height:none;
+  overflow:visible;
+}
+#cc-root .cc-modal-body{
+  display:block;
+  min-height:auto;
+  overflow:visible;
 }
 
 
@@ -932,6 +933,32 @@ const CSS = `
 #cc-root .cc-click-row.selected{background:#EEF3FF;box-shadow:inset 3px 0 0 #2864F0}
 #cc-root .cc-click-row td:first-child{padding-left:18px}
 @media(max-width:1100px){#cc-root .cc-class-student-grid{grid-template-columns:1fr}}
+
+/* --- Kartu manajemen jurusan --- */
+#cc-root .cc-major-list{margin-top:20px}
+#cc-root .cc-major-list-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+#cc-root .cc-major-list-head h3{font-size:14px;font-weight:750;color:#24324E}
+#cc-root .cc-major-tools{display:flex;align-items:center;gap:12px;width:min(100%,520px)}
+#cc-root .cc-major-tools .cc-input{min-width:0;flex:1}
+#cc-root .cc-major-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+#cc-root .cc-major-card{display:flex;flex-direction:column;min-width:0;min-height:184px;padding:18px;background:#fff;border:1px solid #E5EAF3;border-radius:15px;box-shadow:0 4px 16px rgba(28,45,86,.035);transition:transform .16s,border-color .16s,box-shadow .16s}
+#cc-root .cc-major-card:hover{transform:translateY(-2px);border-color:#CED8F5;box-shadow:0 10px 24px rgba(28,45,86,.08)}
+#cc-root .cc-major-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cc-root .cc-major-card h4{margin:8px 0 5px;color:#17233D;font-size:15px;font-weight:750;letter-spacing:-.02em;line-height:1.35}
+#cc-root .cc-major-card p{min-height:34px;color:#75819A;font-size:11.5px;line-height:1.55}
+#cc-root .cc-major-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding:10px;border-radius:9px;background:#F7F9FC}
+#cc-root .cc-major-stats span{color:#7D89A0;font-size:10px}
+#cc-root .cc-major-stats b{display:block;margin-top:3px;color:#263550;font-size:12px;font-weight:700}
+#cc-root .cc-major-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:auto;padding-top:13px}
+#cc-root .cc-major-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:7px 5px;border:1px solid transparent;border-radius:8px;background:#F7F9FC;color:#66758F;font-size:10.5px;font-weight:600;transition:background .14s,color .14s}
+#cc-root .cc-major-actions button:hover{background:#EDF3FF;color:#2864F0}
+#cc-root .cc-major-actions button.danger{background:#FFF6F6;color:#D65361}
+#cc-root .cc-major-actions button.danger:hover{background:#FDECEF;color:#D84B5B}
+@media(max-width:640px){
+ #cc-root .cc-major-list-head{align-items:flex-start;flex-direction:column}
+ #cc-root .cc-major-tools{width:100%}
+ #cc-root .cc-major-card{padding:16px}
+}
 
 `;
 
@@ -979,7 +1006,7 @@ function Modal({ open, onClose, title, sub, children, width }:
   );
 }
 function ConfirmModal({ open, onClose, onConfirm, title, message, confirmLabel = "Hapus" }:
-  { open: boolean; onClose: () => void; onConfirm: () => void; title: string; message: ReactNode; confirmLabel?: string }) {
+  { open: boolean; onClose: () => void; onConfirm: () => void | Promise<void>; title: string; message: ReactNode; confirmLabel?: string }) {
   return (
     <Modal open={open} onClose={onClose} title={title} width={440}>
       <div className="cc-modal-body"><p className="cc-confirm-msg">{message}</p></div>
@@ -1017,12 +1044,13 @@ function ActivityRow({ a }: { a: Activity }) {
 function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
   {
     open: boolean; initial: User | null; lockRole?: Role; majors: Major[];
-    onClose: () => void; onSave: (f: UserFormState, editingId: string | null) => string | null;
+    onClose: () => void; onSave: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
   }) {
   const [f, setF] = useState<UserFormState>({ name: "", email: "", password: "", role: "siswa", status: "aktif", nis: "", nip: "", jurusanId: "", kelas: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [initId, setInitId] = useState<string | null>(null);
   const [show, setShow] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -1042,16 +1070,21 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
 
   const set = <K extends keyof UserFormState>(k: K, v: UserFormState[K]) => setF(p => ({ ...p, [k]: v }));
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const er: Record<string, string> = {};
     if (f.name.trim().length < 3) er.name = "Nama minimal 3 karakter.";
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) er.email = "Format email tidak valid.";
-    if (f.password.length < 6) er.password = "Minimal 6 karakter.";
+    if ((!initId || f.password) && f.password.length < 6) er.password = "Minimal 6 karakter.";
     if (f.role === "siswa" && !f.jurusanId) er.jurusanId = "Pilih jurusan.";
     if (Object.keys(er).length) { setErrs(er); return; }
-    const res = onSave(f, initId);
-    if (res) setErrs({ email: res }); else onClose();
+    setSaving(true);
+    try {
+      const res = await onSave(f, initId);
+      if (res) setErrs({ email: res }); else onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const isSiswa = f.role === "siswa";
@@ -1132,7 +1165,7 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
         </div>
         <div className="cc-modal-foot">
           <button type="button" className="cc-btn" onClick={onClose}>Batal</button>
-          <button type="submit" className="cc-btn cc-btn-primary"><Icon name="check" size={15} />{initId ? "Simpan Perubahan" : "Buat Akun"}</button>
+          <button type="submit" className="cc-btn cc-btn-primary" disabled={saving}><Icon name="check" size={15} />{saving ? "Menyimpan…" : initId ? "Simpan Perubahan" : "Buat Akun"}</button>
         </div>
       </form>
     </Modal>
@@ -1141,24 +1174,30 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
 
 /* ---------------- Modal jurusan ---------------- */
 function MajorModal({ open, initial, onClose, onSave }:
-  { open: boolean; initial: Major | null; onClose: () => void; onSave: (d: { code: string; name: string; desc: string }, editingId: string | null) => string | null }) {
+  { open: boolean; initial: Major | null; onClose: () => void; onSave: (d: { code: string; name: string; desc: string }, editingId: string | null) => Promise<string | null> }) {
   const [form, setForm] = useState({ code: "", name: "", desc: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [initId, setInitId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!open) return;
     setInitId(initial?.id ?? null);
     setForm(initial ? { code: initial.code, name: initial.name, desc: initial.desc } : { code: "", name: "", desc: "" });
     setErrs({});
   }, [open, initial]);
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const er: Record<string, string> = {};
     if (form.code.trim().length < 2) er.code = "Kode 2–5 karakter.";
     if (form.name.trim().length < 3) er.name = "Nama minimal 3 karakter.";
     if (Object.keys(er).length) { setErrs(er); return; }
-    const res = onSave(form, initId);
-    if (res) setErrs({ code: res }); else onClose();
+    setSaving(true);
+    try {
+      const res = await onSave(form, initId);
+      if (res) setErrs({ code: res }); else onClose();
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <Modal open={open} onClose={onClose} width={520}
@@ -1183,8 +1222,8 @@ function MajorModal({ open, initial, onClose, onSave }:
           </div>
         </div>
         <div className="cc-modal-foot">
-          <button type="button" className="cc-btn" onClick={onClose}>Batal</button>
-          <button type="submit" className="cc-btn cc-btn-primary"><Icon name="check" size={15} />Simpan</button>
+          <button type="button" className="cc-btn" onClick={onClose} disabled={saving}>Batal</button>
+          <button type="submit" className="cc-btn cc-btn-primary" disabled={saving}><Icon name="check" size={15} />{saving ? "Menyimpan…" : "Simpan"}</button>
         </div>
       </form>
     </Modal>
@@ -1300,36 +1339,43 @@ function PageHome({ db, adminName, goto }: { db: DB; adminName: string; goto: (p
 /* ---------------- Halaman: Manajemen Jurusan ---------------- */
 function PageClasses({ classes, majors, users, onSave, onDeactivate, onSaveMajor, onDeleteMajor }: {
   classes: SchoolClass[]; majors: Major[]; users: User[];
-  onSave: (data: Omit<SchoolClass, "id">, editingId: string | null) => string | null;
+  onSave: (data: Omit<SchoolClass, "id" | "backendId">, editingId: string | null) => string | null | Promise<string | null>;
   onDeactivate: (id: string) => void;
-  onSaveMajor: (data: { code: string; name: string; desc: string }, editingId: string | null) => string | null;
-  onDeleteMajor: (id: string) => void;
+  onSaveMajor: (data: { code: string; name: string; desc: string }, editingId: string | null) => Promise<string | null>;
+  onDeleteMajor: (id: string) => Promise<boolean>;
 }) {
   const [selectedMajorId, setSelectedMajorId] = useState<string | null>(null);
   const [majorModal, setMajorModal] = useState<{ open: boolean; editing: Major | null } | null>(null);
   const [majorToDelete, setMajorToDelete] = useState<Major | null>(null);
+  const [deletingMajor, setDeletingMajor] = useState(false);
   const [classModal, setClassModal] = useState<SchoolClass | "new" | null>(null);
   const [classToDeactivate, setClassToDeactivate] = useState<SchoolClass | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [savingClass, setSavingClass] = useState(false);
   const teachers = users.filter(u => u.role === "guru" && u.status === "aktif");
   const selectedMajor = majors.find(m => m.id === selectedMajorId) ?? null;
   const majorClasses = classes.filter(c => c.majorId === selectedMajorId);
   const filteredMajors = majors.filter(m => `${m.code} ${m.name}`.toLowerCase().includes(query.toLowerCase()));
 
-  const saveClass = (event: FormEvent<HTMLFormElement>) => {
+  const saveClass = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const problem = onSave({
-      name: String(form.get("name") ?? "").trim(),
-      level: String(form.get("level") ?? "X"),
-      majorId: selectedMajorId ?? "",
-      homeroom: String(form.get("homeroom") ?? ""),
-      year: String(form.get("year") ?? "2026/2027"),
-      status: String(form.get("status") ?? "aktif") as Status,
-    }, classModal !== "new" && classModal ? classModal.id : null);
-    if (problem) { setError(problem); return; }
-    setClassModal(null); setError("");
+    setSavingClass(true);
+    try {
+      const problem = await onSave({
+        name: String(form.get("name") ?? "").trim(),
+        level: String(form.get("level") ?? "X"),
+        majorId: selectedMajorId ?? "",
+        homeroom: String(form.get("homeroom") ?? ""),
+        year: String(form.get("year") ?? "2026/2027"),
+        status: String(form.get("status") ?? "aktif") as Status,
+      }, classModal !== "new" && classModal ? classModal.id : null);
+      if (problem) { setError(problem); return; }
+      setClassModal(null); setError("");
+    } finally {
+      setSavingClass(false);
+    }
   };
 
   if (selectedMajor) {
@@ -1380,10 +1426,11 @@ function PageClasses({ classes, majors, users, onSave, onDeactivate, onSaveMajor
               <div className="cc-field"><label className="cc-label">Tahun ajaran <b>*</b></label><input name="year" className="cc-input" required defaultValue={classModal === "new" ? "2026/2027" : classModal.year} /></div>
             </div>
             <div className="cc-field"><label className="cc-label">Wali kelas</label><select name="homeroom" className="cc-select" defaultValue={classModal === "new" ? "" : classModal.homeroom}><option value="">Belum ditentukan</option>{teachers.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}</select></div>
+            <p className="cc-subnote cc-span2"><Icon name="info" size={14} /><span>Kelas dan siswanya akan terlihat di Guru setelah wali kelas dipilih atau kelas ditugaskan melalui menu <b>Guru &amp; Mapel</b>.</span></p>
             <div className="cc-field"><label className="cc-label">Status</label><select name="status" className="cc-select" defaultValue={classModal === "new" ? "aktif" : classModal.status}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
             {error && <div className="cc-err"><Icon name="info" size={15} />{error}</div>}
           </div>
-          <div className="cc-modal-foot"><button type="button" className="cc-btn" onClick={() => setClassModal(null)}>Batal</button><button type="submit" className="cc-btn cc-btn-primary"><Icon name="check" size={15} />Simpan kelas</button></div>
+          <div className="cc-modal-foot"><button type="button" className="cc-btn" onClick={() => setClassModal(null)} disabled={savingClass}>Batal</button><button type="submit" className="cc-btn cc-btn-primary" disabled={savingClass}><Icon name="check" size={15} />{savingClass ? "Menyimpan…" : "Simpan kelas"}</button></div>
         </form>
       </Modal>}
       <ConfirmModal open={!!classToDeactivate} title="Nonaktifkan kelas?" confirmLabel="Nonaktifkan" onClose={() => setClassToDeactivate(null)} message={<>Kelas <strong>{classToDeactivate?.name}</strong> akan dinonaktifkan. Data siswa tetap tersimpan.</>} onConfirm={() => { if (classToDeactivate) onDeactivate(classToDeactivate.id); setClassToDeactivate(null); }} />
@@ -1392,32 +1439,42 @@ function PageClasses({ classes, majors, users, onSave, onDeactivate, onSaveMajor
 
   return <div>
     <div className="cc-page-head"><div><p className="cc-page-sub">Pilih jurusan untuk melihat seluruh kelas, wali kelas, dan jumlah murid di dalamnya.</p></div><button className="cc-btn cc-btn-primary" onClick={() => setMajorModal({ open: true, editing: null })}><Icon name="plus" size={15} />Tambah Jurusan</button></div>
-    <section className="cc-panel">
-      <div className="cc-panel-head"><h3>Daftar <em>Jurusan</em></h3><div className="cc-tools"><input className="cc-input" placeholder="Cari kode atau nama jurusan…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Cari jurusan" /><span className="cc-count">{filteredMajors.length} jurusan</span></div></div>
+    <section className="cc-major-list" aria-label="Daftar jurusan">
+      <div className="cc-major-list-head"><h3>Daftar Jurusan</h3><div className="cc-major-tools"><input className="cc-input" placeholder="Cari kode atau nama jurusan…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Cari jurusan" /><span className="cc-count">{filteredMajors.length} jurusan</span></div></div>
       {filteredMajors.length === 0 ? <EmptyState icon="layers" title="Jurusan belum tersedia" sub="Tambahkan jurusan untuk mulai mengelola kelas." /> : (
-        <div className="cc-twrap"><table className="cc-table">
-          <thead><tr><th>KODE</th><th>NAMA JURUSAN</th><th>JUMLAH KELAS</th><th>JUMLAH MURID</th><th>AKSI</th></tr></thead>
-          <tbody>{filteredMajors.map(m => {
+        <div className="cc-major-grid">{filteredMajors.map(m => {
             const majorClassesCount = classes.filter(c => c.majorId === m.id).length;
             const studentCount = users.filter(u => u.role === "siswa" && u.jurusanId === m.id).length;
-            return <tr key={m.id} className="cc-click-row" onClick={() => setSelectedMajorId(m.id)}>
-              <td><span className="cc-mj-chip">{m.code}</span></td>
-              <td><b>{m.name}</b><small>{m.desc}</small></td>
-              <td>{majorClassesCount} kelas</td><td>{studentCount} murid</td>
-              <td><div className="cc-row-actions" onClick={e => e.stopPropagation()}>
-                <button className="cc-iconbtn" title="Lihat kelas" aria-label={`Lihat kelas jurusan ${m.code}`} onClick={() => setSelectedMajorId(m.id)}><Icon name="arrowRight" size={14} /></button>
-                <button className="cc-iconbtn green" title="Edit jurusan" aria-label={`Edit ${m.name}`} onClick={() => setMajorModal({ open: true, editing: m })}><Icon name="pencil" size={14} /></button>
-                <button className="cc-iconbtn danger" title="Hapus jurusan" aria-label={`Hapus ${m.name}`} onClick={() => setMajorToDelete(m)}><Icon name="trash" size={14} /></button>
-              </div></td>
-            </tr>;
-          })}</tbody>
-        </table></div>
+            return <article key={m.id} className="cc-major-card">
+              <div className="cc-major-card-top"><span className="cc-mj-chip">{m.code}</span></div>
+              <h4>{m.name}</h4>
+              <p>{m.desc}</p>
+              <div className="cc-major-stats">
+                <span>Jumlah kelas<b>{majorClassesCount} kelas</b></span>
+                <span>Jumlah murid<b>{studentCount} murid</b></span>
+              </div>
+              <div className="cc-major-actions">
+                <button title="Lihat kelas" aria-label={`Lihat kelas jurusan ${m.code}`} onClick={() => setSelectedMajorId(m.id)}><Icon name="arrowRight" size={13} />Lihat</button>
+                <button title="Edit jurusan" aria-label={`Edit ${m.name}`} onClick={() => setMajorModal({ open: true, editing: m })}><Icon name="pencil" size={13} />Edit</button>
+                <button className="danger" title="Hapus jurusan" aria-label={`Hapus ${m.name}`} onClick={() => setMajorToDelete(m)}><Icon name="trash" size={13} />Hapus</button>
+              </div>
+            </article>;
+          })}
+        </div>
       )}
     </section>
     <MajorModal open={!!majorModal?.open} initial={majorModal?.editing ?? null} onClose={() => setMajorModal(null)} onSave={onSaveMajor} />
     <ConfirmModal open={!!majorToDelete} title="Hapus jurusan?" onClose={() => setMajorToDelete(null)}
       message={<>Jurusan <strong>{majorToDelete?.name}</strong> akan dihapus. Data kelas yang terhubung tidak ikut terhapus, tetapi perlu diperiksa kembali.</>}
-      onConfirm={() => { if (majorToDelete) onDeleteMajor(majorToDelete.id); setMajorToDelete(null); }} />
+      onConfirm={async () => {
+        if (!majorToDelete || deletingMajor) return;
+        setDeletingMajor(true);
+        try {
+          if (await onDeleteMajor(majorToDelete.id)) setMajorToDelete(null);
+        } finally {
+          setDeletingMajor(false);
+        }
+      }} />
   </div>;
 }
 
@@ -1425,7 +1482,7 @@ function PageClasses({ classes, majors, users, onSave, onDeactivate, onSaveMajor
 function PageAccounts({ users, majors, currentUserId, onSave, onDelete }:
   {
     users: User[]; majors: Major[]; currentUserId: string;
-    onSave: (f: UserFormState, editingId: string | null) => string | null;
+    onSave: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
     onDelete: (id: string) => void;
   }) {
   const [q, setQ] = useState("");
@@ -1507,7 +1564,7 @@ function PageAccounts({ users, majors, currentUserId, onSave, onDelete }:
 /* ---------------- Halaman: Kelas & Siswa ---------------- */
 function PageMajors({ classes, majors, users, onSaveUser, onDeleteUser }: {
   classes: SchoolClass[]; majors: Major[]; users: User[];
-  onSaveUser: (f: UserFormState, editingId: string | null) => string | null;
+  onSaveUser: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
   onDeleteUser: (id: string) => void;
 }) {
   const [selectedClass, setSelectedClass] = useState<string | "all">("all");
@@ -1572,28 +1629,278 @@ function PageMajors({ classes, majors, users, onSaveUser, onDeleteUser }: {
 }
 
 /* ---------------- Halaman: Guru & Mapel ---------------- */
-function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
+type AdminTeacherRow = {
+  id: string;
+  name: string;
+  email: string;
+  nip: string;
+  specialty: string;
+  subjects: string[];
+  classes: { id: number; name: string }[];
+  class_ids: number[];
+};
+type AdminClassOption = { id: number; name: string };
+type AdminAPIResult<T> = { data?: T; message?: string; error?: string };
+type BackendClassRecord = { ID: number; ClassName: string; HomeroomTeacherID?: string | null };
+type BackendMajorRecord = { id: string; code: string; name: string; desc: string };
+type BackendUserRecord = {
+  ID: string; Name: string; Email: string; RoleID: number; NIS?: string; NISN_NIP?: string;
+  ClassID?: number | null; Status?: string; Specialty?: string; TempatLahir?: string;
+  TanggalLahir?: string; JenisKelamin?: string;
+};
+
+function majorFromBackend(major: BackendMajorRecord): Major {
+  return { id: major.id, code: major.code, name: major.name, desc: major.desc };
+}
+
+async function adminAPI<T>(path: string, init?: RequestInit): Promise<AdminAPIResult<T>> {
+  let token = localStorage.getItem(ADMIN_BACKEND_SESSION_KEY);
+  if (!token && localStorage.getItem("cittclass_demo_role") === "admin") {
+    token = localStorage.getItem(BACKEND_SESSION_KEY);
+    if (token) localStorage.setItem(ADMIN_BACKEND_SESSION_KEY, token);
+  }
+  if (!token) throw new Error("Sesi backend admin tidak ditemukan. Keluar lalu masuk kembali sebagai admin.");
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
+  });
+  const text = await response.text();
+  let result: AdminAPIResult<T>;
+  try {
+    result = text ? JSON.parse(text) as AdminAPIResult<T> : {};
+  } catch {
+    throw new Error(`Backend mengirim respons bukan JSON (HTTP ${response.status}).`);
+  }
+  if (response.status === 401) {
+    localStorage.removeItem(ADMIN_BACKEND_SESSION_KEY);
+    if (localStorage.getItem("cittclass_demo_role") === "admin") {
+      localStorage.removeItem(BACKEND_SESSION_KEY);
+      localStorage.removeItem("cittclass_demo_role");
+      localStorage.removeItem("cittclass_demo_name");
+    }
+    window.location.replace("/login");
+    throw new Error("Sesi Admin tidak valid atau sudah kedaluwarsa. Silakan login kembali.");
+  }
+  if (!response.ok) throw new Error(result.error || `Permintaan admin gagal (HTTP ${response.status}).`);
+  return result;
+}
+
+async function saveBackendClass(
+  classroom: Omit<SchoolClass, "id" | "backendId">,
+  users: User[],
+  existingClass?: SchoolClass,
+): Promise<number> {
+  const name = classroom.name.trim();
+  const backendUsers = classroom.homeroom
+    ? (await adminAPI<BackendUserRecord[]>("/admin/users")).data || []
+    : [];
+  let homeroomTeacherID: string | null = null;
+  if (classroom.homeroom) {
+    const localTeacher = users.find(user => user.role === "guru" && user.name === classroom.homeroom);
+    const backendTeacher = backendUsers.find(user => user.RoleID === 2
+      && user.Email.toLowerCase() === localTeacher?.email.toLowerCase());
+    if (!backendTeacher) {
+      throw new Error(`Wali kelas "${classroom.homeroom}" belum terhubung ke backend. Pastikan akun guru dibuat melalui menu Guru & Mapel.`);
+    }
+    homeroomTeacherID = backendTeacher.ID;
+  }
+
+  const backendClasses = (await adminAPI<BackendClassRecord[]>("/admin/classes")).data || [];
+  const backendClass = (existingClass?.backendId
+    ? backendClasses.find(item => item.ID === existingClass.backendId)
+    : undefined)
+    || (existingClass
+      ? backendClasses.find(item => item.ClassName.toLowerCase() === existingClass.name.toLowerCase())
+      : undefined)
+    || backendClasses.find(item => item.ClassName.toLowerCase() === name.toLowerCase());
+  const body = JSON.stringify({ class_name: name, homeroom_teacher_id: homeroomTeacherID });
+  const response = backendClass
+    ? await adminAPI<BackendClassRecord>(`/admin/classes/${backendClass.ID}`, { method: "PUT", body })
+    : await adminAPI<BackendClassRecord>("/admin/classes", { method: "POST", body });
+  const savedID = response.data?.ID ?? backendClass?.ID;
+  if (!savedID) throw new Error("Backend tidak mengembalikan ID kelas yang tersimpan.");
+  return savedID;
+}
+
+const BACKEND_ROLE_ID: Record<Role, number> = { admin: 1, guru: 2, siswa: 3, kepsek: 4, kurikulum: 5 };
+
+type BackendUserSaveResult = { localUserId?: string; classNeedsAssignment: boolean };
+
+async function saveBackendUser(form: UserFormState, editingId: string | null, db: DB): Promise<BackendUserSaveResult> {
+  const backendUsers = (await adminAPI<BackendUserRecord[]>("/admin/users")).data || [];
+  const requestedBackendUser = editingId
+    ? backendUsers.find(user => user.ID === editingId)
+    : undefined;
+  const localUser = db.users.find(user => user.id === editingId)
+    || (requestedBackendUser
+      ? db.users.find(user => user.email.toLowerCase() === requestedBackendUser.Email.toLowerCase())
+      : undefined);
+  const previousEmail = localUser?.email || requestedBackendUser?.Email;
+  const backendUser = requestedBackendUser
+    || (previousEmail
+      ? backendUsers.find(user => user.Email.toLowerCase() === previousEmail.toLowerCase())
+      : undefined);
+  const email = form.email.trim().toLowerCase();
+  if (db.users.some(user => user.email.toLowerCase() === email && user.id !== localUser?.id)) {
+    throw new Error("Email sudah dipakai akun lain.");
+  }
+  const emailConflict = backendUsers.find(user => user.Email.toLowerCase() === email);
+  if (emailConflict && emailConflict.ID !== backendUser?.ID) {
+    throw new Error("Email sudah digunakan pada akun backend.");
+  }
+
+  let classID: number | null = null;
+  let classNeedsAssignment = false;
+  const className = form.role === "siswa" ? form.kelas.trim() : "";
+  if (className) {
+    const backendClasses = (await adminAPI<BackendClassRecord[]>("/admin/classes")).data || [];
+    const existingClass = backendClasses.find(item => item.ClassName.toLowerCase() === className.toLowerCase());
+    if (existingClass) {
+      classID = existingClass.ID;
+    } else {
+      const localClass = db.classes.find(item => item.name.toLowerCase() === className.toLowerCase());
+      if (!localClass) throw new Error(`Kelas "${className}" belum dibuat di Admin.`);
+      classNeedsAssignment = !localClass.homeroom;
+      try {
+        classID = await saveBackendClass(localClass, db.users, localClass);
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.startsWith("Wali kelas ")) throw error;
+        classID = await saveBackendClass({ ...localClass, homeroom: "" }, db.users, localClass);
+        classNeedsAssignment = true;
+      }
+    }
+  }
+
+  const body = JSON.stringify({
+    name: form.name.trim(), email, password: form.password,
+    role_id: BACKEND_ROLE_ID[form.role],
+    nis: form.role === "siswa" ? form.nis.trim() : backendUser?.NIS || "",
+    nisn_nip: form.role === "siswa" ? backendUser?.NISN_NIP || "" : form.nip.trim(),
+    specialty: localUser?.specialty || backendUser?.Specialty || "",
+    tempat_lahir: backendUser?.TempatLahir || "",
+    tanggal_lahir: backendUser?.TanggalLahir || "",
+    jenis_kelamin: backendUser?.JenisKelamin || "",
+    class_id: classID,
+    status: form.status,
+  });
+  await adminAPI<null>(backendUser ? `/admin/users/${encodeURIComponent(backendUser.ID)}` : "/admin/users", {
+    method: backendUser ? "PUT" : "POST",
+    body,
+  });
+  return { localUserId: localUser?.id, classNeedsAssignment };
+}
+
+function PageTeachers({ majors, onSave, onDelete, toast }:
   {
-    users: User[]; majors: Major[];
-    onSave: (f: UserFormState, editingId: string | null) => string | null;
+    majors: Major[];
+    onSave: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
     onDelete: (id: string) => void;
-    onSetSubjects: (teacherId: string, subjects: string[], logAction?: string) => void;
     toast: (m: string, t?: "ok" | "err") => void;
   }) {
-  const teachers = useMemo(() => users.filter(u => u.role === "guru").sort((a, b) => a.name.localeCompare(b.name)), [users]);
+  const [teachers, setTeachers] = useState<User[]>([]);
+  const [availableClasses, setAvailableClasses] = useState<AdminClassOption[]>([]);
+  const [assignedClassIds, setAssignedClassIds] = useState<Record<string, number[]>>({});
+  const [draftClassIds, setDraftClassIds] = useState<number[]>([]);
+  const [loadingTeachers, setLoadingTeachers] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [draftTeacherId, setDraftTeacherId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ open: boolean; editing: User | null } | null>(null);
   const [del, setDel] = useState<User | null>(null);
   const [subInput, setSubInput] = useState("");
+  const [newClassName, setNewClassName] = useState("");
+  const [savingClass, setSavingClass] = useState(false);
+
+  const refreshTeachers = useCallback(async () => {
+    setLoadError("");
+    try {
+      const response = await adminAPI<{ teachers: AdminTeacherRow[]; classes: AdminClassOption[] }>("/admin/teachers");
+      const rows = response.data?.teachers || [];
+      setTeachers(rows.map(teacher => ({
+        id: teacher.id, name: teacher.name, email: teacher.email, password: "", role: "guru",
+        status: "aktif", createdAt: Date.now(), nip: teacher.nip,
+        subjects: teacher.subjects, specialty: teacher.specialty,
+      })));
+      setAvailableClasses(response.data?.classes || []);
+      setAssignedClassIds(Object.fromEntries(rows.map(teacher => [teacher.id, teacher.class_ids || []])));
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Gagal mengambil data guru dari backend.");
+    } finally {
+      setLoadingTeachers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refreshTeachers(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refreshTeachers]);
+
+  const saveAssignments = async (teacherId: string, subjects: string[], classIds: number[]) => {
+    const response = await adminAPI<null>(`/admin/teachers/${teacherId}/assignments`, {
+      method: "PUT",
+      body: JSON.stringify({ subjects, class_ids: classIds }),
+    });
+    setAssignedClassIds(current => ({ ...current, [teacherId]: classIds }));
+    await refreshTeachers();
+    return response.message || "Penugasan guru berhasil diperbarui.";
+  };
+
+  const saveTeacher = async (form: UserFormState, editingId: string | null): Promise<string | null> => {
+    try {
+      const error = await onSave(form, editingId);
+      if (error) return error;
+      await refreshTeachers();
+      toast("Akun guru berhasil disimpan.");
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Gagal menyimpan akun guru.";
+    }
+  };
+
+  const deleteTeacher = async (teacher: User) => {
+    try {
+      const response = await adminAPI<null>(`/admin/teachers/${teacher.id}`, { method: "DELETE" });
+      onDelete(teacher.id);
+      await refreshTeachers();
+      toast(response.message || "Akun guru berhasil dihapus.");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Gagal menghapus akun guru.", "err");
+    }
+  };
+
+  const createClass = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const className = newClassName.trim();
+    if (!className) return;
+    setSavingClass(true);
+    try {
+      const response = await adminAPI<null>("/admin/classes", {
+        method: "POST",
+        body: JSON.stringify({ class_name: className }),
+      });
+      setNewClassName("");
+      await refreshTeachers();
+      toast(response.message || `Kelas ${className} berhasil dibuat.`);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Gagal membuat kelas.", "err");
+    } finally {
+      setSavingClass(false);
+    }
+  };
 
   const filtered = teachers.filter(t => {
     const s = q.trim().toLowerCase();
     return !s || t.name.toLowerCase().includes(s) || (t.subjects ?? []).some(x => x.toLowerCase().includes(s));
   });
   const sel: User | undefined = filtered.find(t => t.id === selId) ?? filtered[0];
+  const currentDraftClassIds = sel && draftTeacherId === sel.id ? draftClassIds : sel ? assignedClassIds[sel.id] || [] : [];
 
-  const addSub = () => {
+  const addSub = async () => {
     if (!sel) return;
     const v = subInput.trim();
     if (!v) return;
@@ -1601,14 +1908,22 @@ function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
       toast(`Mapel "${v}" sudah ada untuk ${sel.name}.`, "err");
       return;
     }
-    onSetSubjects(sel.id, [...(sel.subjects ?? []), v], `Menambahkan mapel "${v}"`);
-    setSubInput("");
-    toast(`Mapel "${v}" ditambahkan untuk ${sel.name}.`);
+    try {
+      const message = await saveAssignments(sel.id, [...(sel.subjects ?? []), v], currentDraftClassIds);
+      setSubInput("");
+      toast(message);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Gagal menambahkan mata pelajaran.", "err");
+    }
   };
-  const removeSub = (s: string) => {
+  const removeSub = async (s: string) => {
     if (!sel) return;
-    onSetSubjects(sel.id, (sel.subjects ?? []).filter(x => x !== s), `Menghapus mapel "${s}"`);
-    toast(`Mapel "${s}" dilepas dari ${sel.name}.`);
+    try {
+      const message = await saveAssignments(sel.id, (sel.subjects ?? []).filter(x => x !== s), currentDraftClassIds);
+      toast(message);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Gagal melepas mata pelajaran.", "err");
+    }
   };
 
   return (
@@ -1626,10 +1941,12 @@ function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
           </div>
         </div>
         <div className="cc-tch-list">
-          {filtered.map(t => (
+          {loadingTeachers && <div className="cc-empty"><b>Memuat data guru…</b></div>}
+          {loadError && <div className="cc-empty"><b>{loadError}</b><button className="cc-btn" onClick={() => void refreshTeachers()}>Coba lagi</button></div>}
+          {!loadingTeachers && !loadError && filtered.map(t => (
             <div key={t.id} className={`cc-tch-item${sel?.id === t.id ? " on" : ""}`} role="button" tabIndex={0}
-              onClick={() => setSelId(t.id)}
-              onKeyDown={e => { if (e.key === "Enter") setSelId(t.id); }}>
+              onClick={() => { setSelId(t.id); setDraftTeacherId(t.id); setDraftClassIds(assignedClassIds[t.id] || []); }}
+              onKeyDown={e => { if (e.key === "Enter") { setSelId(t.id); setDraftTeacherId(t.id); setDraftClassIds(assignedClassIds[t.id] || []); } }}>
               <Avatar user={t} size={36} />
               <span className="cc-tch-info">
                 <b>{t.name}</b>
@@ -1637,7 +1954,7 @@ function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
               </span>
             </div>
           ))}
-          {filtered.length === 0 && <div className="cc-empty"><Icon name="search" size={30} /><b>Tidak ditemukan</b></div>}
+          {!loadingTeachers && !loadError && filtered.length === 0 && <div className="cc-empty"><Icon name="search" size={30} /><b>Tidak ditemukan</b></div>}
         </div>
       </section>
 
@@ -1678,6 +1995,33 @@ function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
               <button type="submit" className="cc-btn cc-btn-primary"><Icon name="plus" size={14} />Tambah Mapel</button>
             </form>
           </div>
+          <div className="cc-subjects">
+            <h4>Kelas yang Diampu</h4>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
+              {availableClasses.map(classroom => <label key={classroom.id} style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #e6eaf0", borderRadius: 8, padding: 9, fontSize: 12 }}>
+                <input type="checkbox" checked={currentDraftClassIds.includes(classroom.id)} onChange={event => {
+                  setDraftTeacherId(sel.id);
+                  setDraftClassIds(event.target.checked
+                    ? [...new Set([...currentDraftClassIds, classroom.id])]
+                    : currentDraftClassIds.filter(id => id !== classroom.id));
+                }} />
+                <span>{classroom.name}</span>
+              </label>)}
+              {!availableClasses.length && <p>Belum ada data kelas di backend admin.</p>}
+            </div>
+            <form className="cc-addsub" onSubmit={createClass}>
+              <input className="cc-input" value={newClassName} onChange={event => setNewClassName(event.target.value)} placeholder="Tambah kelas baru…" aria-label="Nama kelas baru" required />
+              <button type="submit" className="cc-btn" disabled={savingClass}>{savingClass ? "Menyimpan…" : "Tambah Kelas"}</button>
+            </form>
+            <button className="cc-btn cc-btn-primary" disabled={JSON.stringify(currentDraftClassIds) === JSON.stringify(assignedClassIds[sel.id] || [])}
+              onClick={async () => {
+                try {
+                  toast(await saveAssignments(sel.id, sel.subjects || [], currentDraftClassIds));
+                } catch (error) {
+                  toast(error instanceof Error ? error.message : "Gagal menyimpan kelas guru.", "err");
+                }
+              }}><Icon name="check" size={14} />Simpan Penugasan Kelas</button>
+          </div>
         </section>
       ) : (
         <section className="cc-panel">
@@ -1686,10 +2030,10 @@ function PageTeachers({ users, majors, onSave, onDelete, onSetSubjects, toast }:
       )}
 
       <AccountModal open={!!modal?.open} initial={modal?.editing ?? null} lockRole="guru" majors={majors}
-        onClose={() => setModal(null)} onSave={onSave} />
-      <ConfirmModal open={!!del} title="Nonaktifkan akun guru?" confirmLabel="Nonaktifkan" onClose={() => setDel(null)}
-        message={<>Akun guru <strong>{del?.name}</strong> akan dinonaktifkan. Riwayat dan daftar mapel tetap tersimpan.</>}
-        onConfirm={() => { if (del) onDelete(del.id); setDel(null); }} />
+        onClose={() => setModal(null)} onSave={saveTeacher} />
+      <ConfirmModal open={!!del} title="Hapus akun guru?" confirmLabel="Hapus" onClose={() => setDel(null)}
+        message={<>Akun guru <strong>{del?.name}</strong> akan dihapus. Guru yang masih memiliki materi, tugas, atau jadwal tidak dapat dihapus sampai data tersebut dipindahkan atau dihapus.</>}
+        onConfirm={() => { if (del) void deleteTeacher(del); setDel(null); }} />
     </div>
   );
 }
@@ -1756,12 +2100,13 @@ function PageActivity({ activities, onClear }: { activities: Activity[]; onClear
 }
 
 /* ---------------- Layar login ---------------- */
-function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) => string | null }) {
+function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) => Promise<string | null> }) {
   const now = useNow();
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const month = now.getMonth();
   const semester = month >= 6 ? "Ganjil" : "Genap";
@@ -1770,7 +2115,18 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
   const dayNo = Math.max(1, Math.floor((now.getTime() - start) / 864e5) + 1);
   const TICKER = `Cittclass · Learning Management System · Panel Admin · SMK Negeri 2 Nusantara · Tahun Ajaran ${ay} · `;
 
-  const submit = (e: FormEvent) => { e.preventDefault(); setErr(onLogin(email, pass)); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setSubmitting(true);
+    try {
+      setErr(await onLogin(email, pass));
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Gagal menghubungi backend.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="cc-login">
@@ -1804,7 +2160,7 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
 
           <div className="cc-field">
             <label className="cc-label" htmlFor="cc-email">Email</label>
-            <input id="cc-email" className="cc-input" type="email" placeholder="admin@cittclass.sch.id"
+            <input id="cc-email" className="cc-input" type="email" placeholder="admin@cn.edu"
               value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" />
           </div>
           <div className="cc-field">
@@ -1818,14 +2174,14 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
             </div>
           </div>
 
-          <button type="submit" className="cc-btn cc-btn-primary"
+          <button type="submit" className="cc-btn cc-btn-primary" disabled={submitting}
             style={{ width: "100%", marginTop: 6, justifyContent: "center", padding: "12px 17px" }}>
-            Masuk ke Panel <Icon name="arrowRight" size={16} />
+            {submitting ? "Menghubungkan…" : "Masuk ke Panel"} <Icon name="arrowRight" size={16} />
           </button>
 
           <div className="cc-demo">
-            <span>Demo — <b>admin@cittclass.sch.id</b> / <b>admin123</b></span>
-            <button type="button" onClick={() => { setEmail("admin@cittclass.sch.id"); setPass("admin123"); setErr(null); }}>Isi otomatis</button>
+            <span>Demo — <b>admin@cn.edu</b> / <b>121212</b></span>
+            <button type="button" onClick={() => { setEmail("admin@cn.edu"); setPass("121212"); setErr(null); }}>Isi otomatis</button>
           </div>
           <p className="cc-login-foot">Cittclass LMS · Seluruh aktivitas administrator tercatat otomatis.</p>
         </form>
@@ -1860,6 +2216,8 @@ export default function CittclassAdmin() {
   const [page, setPage] = useState<PageKey>("home");
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [majorDataReady, setMajorDataReady] = useState(false);
+  const majorSyncSessionRef = useRef<string | null>(null);
 
   /* Muat "database" & sesi dari localStorage saat pertama kali */
   useEffect(() => {
@@ -1872,12 +2230,17 @@ export default function CittclassAdmin() {
     else if (!Array.isArray(d.classes)) d.classes = makeSeed().classes;
     setDb(d);
     try {
-      const s = localStorage.getItem(SESSION_KEY);
+      const s = localStorage.getItem(ADMIN_USER_SESSION_KEY);
       const demoRole = localStorage.getItem("cittclass_demo_role");
-      if (s && d.users.some(u => u.id === s && u.role === "admin" && u.status === "aktif")) setSessionId(s);
+      let adminToken = localStorage.getItem(ADMIN_BACKEND_SESSION_KEY);
+      if (!adminToken && demoRole === "admin") {
+        adminToken = localStorage.getItem(BACKEND_SESSION_KEY);
+        if (adminToken) localStorage.setItem(ADMIN_BACKEND_SESSION_KEY, adminToken);
+      }
+      if (adminToken && s && d.users.some(u => u.id === s && u.role === "admin" && u.status === "aktif")) setSessionId(s);
       else if (demoRole === "admin") {
         const admin = d.users.find(u => u.role === "admin" && u.status === "aktif");
-        if (admin) { setSessionId(admin.id); localStorage.setItem(SESSION_KEY, admin.id); }
+        if (adminToken && admin) { setSessionId(admin.id); localStorage.setItem(ADMIN_USER_SESSION_KEY, admin.id); }
       }
     } catch { /* abaikan */ }
     setReady(true);
@@ -1888,11 +2251,39 @@ export default function CittclassAdmin() {
     if (ready && db) { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch { /* abaikan */ } }
   }, [db, ready]);
 
-  const toast = (msg: string, type: "ok" | "err" = "ok") => {
+  const toast = useCallback((msg: string, type: "ok" | "err" = "ok") => {
     const id = uid("t");
     setToasts(ts => [...ts.slice(-3), { id, msg, type }]);
     window.setTimeout(() => setToasts(ts => ts.filter(t => t.id !== id)), 3400);
-  };
+  }, []);
+
+  const localMajors = db?.majors;
+  useEffect(() => {
+    if (!ready || !sessionId || !localMajors || majorSyncSessionRef.current === sessionId) return;
+    majorSyncSessionRef.current = sessionId;
+
+    void (async () => {
+      try {
+        let records = (await adminAPI<BackendMajorRecord[]>("/admin/majors")).data;
+        if (!records) throw new Error("Backend tidak mengembalikan daftar jurusan.");
+        if (records.length === 0 && localMajors.length > 0) {
+          records = (await adminAPI<BackendMajorRecord[]>("/admin/majors/import", {
+            method: "POST",
+            body: JSON.stringify({
+              majors: localMajors.map(({ id, code, name, desc }) => ({ id, code, name, desc })),
+            }),
+          })).data;
+          if (!records) throw new Error("Backend tidak mengembalikan hasil migrasi jurusan.");
+        }
+        const majors = records.map(majorFromBackend);
+        setDb(current => current ? { ...current, majors } : current);
+        setMajorDataReady(true);
+      } catch (error) {
+        majorSyncSessionRef.current = null;
+        toast(error instanceof Error ? `Gagal memuat jurusan dari database: ${error.message}` : "Gagal memuat jurusan dari database.", "err");
+      }
+    })();
+  }, [ready, sessionId, localMajors, toast]);
 
   const pushActivity = (kind: ActivityKind, action: string, target?: string, actor = "Administrator") => {
     setDb(prev => prev
@@ -1904,87 +2295,167 @@ export default function CittclassAdmin() {
   const actorName = sessionUser?.name ?? "Administrator";
 
   /* ---------- Autentikasi ---------- */
-  function attemptLogin(email: string, password: string): string | null {
+  async function attemptLogin(email: string, password: string): Promise<string | null> {
     if (!db) return "Database belum siap, coba muat ulang.";
-    const u = db.users.find(x => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u || u.password !== password) return "Email atau kata sandi tidak cocok.";
-    if (u.role !== "admin") return `Akun ini terdaftar sebagai ${ROLE_LABEL[u.role]}. Hanya admin yang dapat membuka panel ini.`;
-    if (u.status !== "aktif") return "Akun ini sedang dinonaktifkan. Hubungi administrator lain.";
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: email.trim(), password }),
+    });
+    const text = await response.text();
+    let result: { error?: string; token?: string; role_id?: number; user_name?: string };
+    try {
+      if (!text) throw new Error("Respons backend kosong.");
+      result = JSON.parse(text) as typeof result;
+    } catch {
+      return `Backend mengirim respons bukan JSON (HTTP ${response.status}).`;
+    }
+    if (!response.ok) return result.error || "Email atau kata sandi tidak cocok.";
+    if (result.role_id !== 1 || !result.token) return "Akun ini tidak memiliki role admin.";
+    const u = db.users.find(x => x.role === "admin" && x.status === "aktif");
+    if (!u) return "Akun admin aktif belum tersedia di panel.";
     setSessionId(u.id);
-    try { localStorage.setItem(SESSION_KEY, u.id); } catch { /* abaikan */ }
-    pushActivity("sesi", "Masuk ke panel admin", undefined, u.name);
-    toast(`Selamat datang kembali, ${u.name.split(" ")[0]}.`);
+    try {
+      localStorage.setItem(ADMIN_USER_SESSION_KEY, u.id);
+      localStorage.setItem(ADMIN_BACKEND_SESSION_KEY, result.token);
+      localStorage.setItem(BACKEND_SESSION_KEY, result.token);
+      localStorage.setItem("cittclass_demo_role", "admin");
+      localStorage.setItem("cittclass_demo_name", result.user_name || u.name);
+    } catch {
+      return "Sesi admin gagal disimpan di browser.";
+    }
+    pushActivity("sesi", "Masuk ke panel admin", undefined, result.user_name || u.name);
+    toast(`Selamat datang kembali, ${(result.user_name || u.name).split(" ")[0]}.`);
     setPage("home");
     return null;
   }
   function logout() {
     pushActivity("sesi", "Keluar dari panel admin", undefined, actorName);
     setSessionId(null);
-    try { localStorage.removeItem(SESSION_KEY); } catch { /* abaikan */ }
-    try { localStorage.removeItem("cittclass_demo_role"); } catch { /* abaikan */ }
+    const currentRole = localStorage.getItem("cittclass_demo_role");
+    try { localStorage.removeItem(ADMIN_USER_SESSION_KEY); } catch { /* abaikan */ }
+    try { localStorage.removeItem(ADMIN_BACKEND_SESSION_KEY); } catch { /* abaikan */ }
+    if (currentRole === "admin") {
+      try { localStorage.removeItem(BACKEND_SESSION_KEY); } catch { /* abaikan */ }
+      try { localStorage.removeItem("cittclass_demo_role"); } catch { /* abaikan */ }
+      try { localStorage.removeItem("cittclass_demo_name"); } catch { /* abaikan */ }
+    }
     setPage("home");
   }
 
   /* ---------- CRUD akun ---------- */
-  function saveUser(form: UserFormState, editingId: string | null): string | null {
+  async function saveUser(form: UserFormState, editingId: string | null): Promise<string | null> {
     if (!db) return null;
     const email = form.email.trim().toLowerCase();
-    if (db.users.some(u => u.email.toLowerCase() === email && u.id !== editingId)) return "Email sudah dipakai akun lain.";
+    let backendSave: BackendUserSaveResult;
+    try {
+      backendSave = await saveBackendUser(form, editingId, db);
+    } catch (error) {
+      return error instanceof Error ? error.message : "Gagal menyimpan akun ke backend.";
+    }
+    const localEditingId = backendSave.localUserId
+      || (editingId && db.users.some(user => user.id === editingId) ? editingId : null);
     const common = {
-      name: form.name.trim(), email: form.email.trim(), password: form.password, role: form.role, status: form.status,
+      name: form.name.trim(), email, password: form.password, role: form.role, status: form.status,
       nis: form.nis.trim() || undefined, nip: form.nip.trim() || undefined,
       jurusanId: form.role === "siswa" ? (form.jurusanId || undefined) : undefined,
       kelas: form.role === "siswa" ? (form.kelas.trim() || undefined) : undefined,
     };
-    if (editingId) {
+    if (localEditingId) {
       setDb(prev => !prev ? prev : {
         ...prev,
-        users: prev.users.map(u => u.id === editingId
+        users: prev.users.map(u => u.id === localEditingId
           ? { ...u, ...common, subjects: form.role === "guru" ? (u.subjects ?? []) : undefined }
           : u),
       });
       pushActivity("akun", "Memperbarui akun", form.name.trim(), actorName);
-      toast(`Akun ${form.name.trim()} diperbarui.`);
+      toast(backendSave.classNeedsAssignment
+        ? `Akun ${form.name.trim()} diperbarui. Kelas ${form.kelas} perlu ditugaskan ke guru melalui menu Guru & Mapel.`
+        : `Akun ${form.name.trim()} diperbarui.`);
     } else {
       const nu: User = { id: uid("u"), createdAt: Date.now(), ...common, subjects: form.role === "guru" ? [] : undefined };
       setDb(prev => prev ? { ...prev, users: [nu, ...prev.users] } : prev);
       pushActivity("akun", `Menambahkan akun ${ROLE_LABEL[form.role].toLowerCase()}`, nu.name, actorName);
-      toast(`Akun ${nu.name} berhasil dibuat.`);
+      toast(backendSave.classNeedsAssignment
+        ? `Akun ${nu.name} berhasil dibuat. Kelas ${form.kelas} perlu ditugaskan ke guru melalui menu Guru & Mapel.`
+        : `Akun ${nu.name} berhasil dibuat.`);
     }
     return null;
   }
-  function deleteUser(id: string) {
+  async function deleteUser(id: string) {
     if (!db) return;
     const u = db.users.find(x => x.id === id);
     if (!u) return;
     if (u.id === sessionId) { toast("Anda tidak dapat menghapus akun yang sedang digunakan.", "err"); return; }
+    try {
+      const backendUsers = (await adminAPI<BackendUserRecord[]>("/admin/users")).data || [];
+      const backendUser = backendUsers.find(user => user.Email.toLowerCase() === u.email.toLowerCase());
+      if (backendUser) {
+        await adminAPI<null>(`/admin/users/${encodeURIComponent(backendUser.ID)}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            name: backendUser.Name, email: backendUser.Email, password: "",
+            role_id: backendUser.RoleID, nis: backendUser.NIS || "",
+            nisn_nip: backendUser.NISN_NIP || "", specialty: backendUser.Specialty || "",
+            tempat_lahir: backendUser.TempatLahir || "", tanggal_lahir: backendUser.TanggalLahir || "",
+            jenis_kelamin: backendUser.JenisKelamin || "", class_id: backendUser.ClassID ?? null,
+            status: "nonaktif",
+          }),
+        });
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Gagal menonaktifkan akun di backend.", "err");
+      return;
+    }
     setDb(prev => prev ? { ...prev, users: prev.users.map(x => x.id === id ? { ...x, status: "nonaktif" } : x) } : prev);
     pushActivity("akun", `Menonaktifkan akun ${ROLE_LABEL[u.role].toLowerCase()}`, u.name, actorName);
     toast(`Akun ${u.name} dinonaktifkan.`);
   }
 
   /* ---------- CRUD jurusan ---------- */
-  function saveMajor(data: { code: string; name: string; desc: string }, editingId: string | null): string | null {
-    if (!db) return null;
+  async function saveMajor(data: { code: string; name: string; desc: string }, editingId: string | null): Promise<string | null> {
+    if (!db) return "Data admin belum siap. Coba muat ulang halaman.";
+    if (!majorDataReady) return "Daftar jurusan belum tersinkron dengan database. Coba muat ulang halaman.";
     const code = data.code.trim().toUpperCase();
     const name = data.name.trim();
     if (db.majors.some(m => m.code.toUpperCase() === code && m.id !== editingId)) return "Kode jurusan sudah dipakai.";
-    if (editingId) {
-      setDb(prev => prev ? { ...prev, majors: prev.majors.map(m => m.id === editingId ? { ...m, code, name, desc: data.desc.trim() } : m) } : prev);
-      pushActivity("jurusan", "Memperbarui jurusan", name, actorName);
-      toast(`Jurusan ${name} diperbarui.`);
-    } else {
-      const m: Major = { id: uid("mj"), code, name, desc: data.desc.trim() };
-      setDb(prev => prev ? { ...prev, majors: [...prev.majors, m] } : prev);
-      pushActivity("jurusan", "Menambahkan jurusan", m.name, actorName);
-      toast(`Jurusan ${m.name} ditambahkan.`);
+    try {
+      const response = await adminAPI<BackendMajorRecord>(
+        editingId ? `/admin/majors/${encodeURIComponent(editingId)}` : "/admin/majors",
+        {
+          method: editingId ? "PUT" : "POST",
+          body: JSON.stringify({ code, name, desc: data.desc.trim() }),
+        },
+      );
+      if (!response.data) return "Backend tidak mengembalikan data jurusan yang tersimpan.";
+      const savedMajor = majorFromBackend(response.data);
+      setDb(prev => prev ? {
+        ...prev,
+        majors: editingId
+          ? prev.majors.map(major => major.id === editingId ? savedMajor : major)
+          : [...prev.majors, savedMajor],
+      } : prev);
+      pushActivity("jurusan", editingId ? "Memperbarui jurusan" : "Menambahkan jurusan", savedMajor.name, actorName);
+      toast(`Jurusan ${savedMajor.name} ${editingId ? "diperbarui" : "ditambahkan"}.`);
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Jurusan gagal disimpan ke database.";
     }
-    return null;
   }
-  function deleteMajor(id: string) {
-    if (!db) return;
+  async function deleteMajor(id: string): Promise<boolean> {
+    if (!db) return false;
+    if (!majorDataReady) {
+      toast("Daftar jurusan belum tersinkron dengan database. Coba muat ulang halaman.", "err");
+      return false;
+    }
     const m = db.majors.find(x => x.id === id);
-    if (!m) return;
+    if (!m) return false;
+    try {
+      await adminAPI<null>(`/admin/majors/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Jurusan gagal dihapus dari database.", "err");
+      return false;
+    }
     const affected = db.users.filter(u => u.jurusanId === id).length;
     setDb(prev => prev
       ? {
@@ -1995,21 +2466,50 @@ export default function CittclassAdmin() {
       : prev);
     pushActivity("jurusan", "Menghapus jurusan", m.name, actorName);
     toast(`Jurusan ${m.name} dihapus.${affected ? ` ${affected} siswa dilepas dari jurusan.` : ""}`);
+    return true;
   }
 
-  function saveClass(data: Omit<SchoolClass, "id">, editingId: string | null): string | null {
+  async function saveClass(data: Omit<SchoolClass, "id" | "backendId">, editingId: string | null): Promise<string | null> {
     if (!db) return null;
     const name = data.name.trim();
     if (db.classes.some(c => c.name.toLowerCase() === name.toLowerCase() && c.id !== editingId)) return "Nama kelas sudah digunakan.";
+    const existingClass = editingId ? db.classes.find(classroom => classroom.id === editingId) : undefined;
+    let backendId: number;
+    let savedData = { ...data, name };
+    let classNeedsAssignment = false;
+    try {
+      backendId = await saveBackendClass(savedData, db.users, existingClass);
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.startsWith("Wali kelas ")) {
+        return error instanceof Error ? error.message : "Gagal menyimpan kelas ke backend.";
+      }
+      savedData = { ...savedData, homeroom: "" };
+      try {
+        backendId = await saveBackendClass(savedData, db.users, existingClass);
+        classNeedsAssignment = true;
+      } catch (retryError) {
+        return retryError instanceof Error ? retryError.message : "Gagal menyimpan kelas ke backend.";
+      }
+    }
     if (editingId) {
-      setDb(prev => prev ? { ...prev, classes: prev.classes.map(c => c.id === editingId ? { ...c, ...data, name } : c) } : prev);
+      setDb(prev => prev ? {
+        ...prev,
+        classes: prev.classes.map(c => c.id === editingId ? { ...c, ...savedData, backendId } : c),
+        users: prev.users.map(user => user.role === "siswa" && user.kelas === existingClass?.name
+          ? { ...user, kelas: name }
+          : user),
+      } : prev);
       pushActivity("kelas", "Memperbarui data kelas", name, actorName);
-      toast(`Kelas ${name} diperbarui.`);
+      toast(classNeedsAssignment
+        ? `Kelas ${name} diperbarui tanpa wali kelas backend. Tugaskan guru melalui menu Guru & Mapel.`
+        : `Kelas ${name} diperbarui.`);
     } else {
-      const classroom: SchoolClass = { id: uid("cl"), ...data, name };
+      const classroom: SchoolClass = { id: uid("cl"), backendId, ...savedData };
       setDb(prev => prev ? { ...prev, classes: [...prev.classes, classroom] } : prev);
       pushActivity("kelas", "Menambahkan kelas", name, actorName);
-      toast(`Kelas ${name} ditambahkan.`);
+      toast(classNeedsAssignment
+        ? `Kelas ${name} ditambahkan tanpa wali kelas backend. Tugaskan guru melalui menu Guru & Mapel.`
+        : `Kelas ${name} ditambahkan.`);
     }
     return null;
   }
@@ -2021,14 +2521,6 @@ export default function CittclassAdmin() {
     toast(`Kelas ${classroom.name} dinonaktifkan.`);
   }
 
-  /* ---------- Mapel guru ---------- */
-  function setSubjects(teacherId: string, subjects: string[], logAction?: string) {
-    if (!db) return;
-    const t = db.users.find(u => u.id === teacherId);
-    if (!t) return;
-    setDb(prev => prev ? { ...prev, users: prev.users.map(u => u.id === teacherId ? { ...u, subjects } : u) } : prev);
-    if (logAction) pushActivity("mapel", logAction, t.name, actorName);
-  }
   function clearActivities() {
     setDb(prev => prev ? { ...prev, activities: [] } : prev);
     toast("Riwayat aktivitas dibersihkan.");
@@ -2103,8 +2595,8 @@ export default function CittclassAdmin() {
               onSaveUser={saveUser} onDeleteUser={deleteUser} />
           )}
           {page === "teachers" && (
-            <PageTeachers users={db.users} majors={db.majors}
-              onSave={saveUser} onDelete={deleteUser} onSetSubjects={setSubjects} toast={toast} />
+            <PageTeachers majors={db.majors}
+              onSave={saveUser} onDelete={deleteUser} toast={toast} />
           )}
           {page === "activity" && <PageActivity activities={db.activities} onClear={clearActivities} />}
         </main>
