@@ -16,12 +16,12 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-white font-sans">
+    <div className="min-h-screen bg-[#0F0920] font-sans">
       {/* Navbar */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
+      <nav className="sticky top-0 z-50 bg-[#0F0920]/95 backdrop-blur border-b border-[#25234A]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 bg-[#A7D8FF] rounded-lg flex items-center justify-center shadow-sm">
               <svg
                 className="w-5 h-5 text-white"
                 fill="currentColor"
@@ -31,7 +31,7 @@ export default function Landing() {
               </svg>
             </div>
 
-            <span className="font-bold text-xl text-slate-900">
+            <span className="font-bold text-xl text-[#FFFFFF]">
               CittClass
             </span>
           </div>
@@ -46,7 +46,7 @@ export default function Landing() {
               <button
                 key={id}
                 onClick={() => scrollTo(id)}
-                className="text-sm font-medium text-slate-600 hover:text-blue-600 transition"
+                className="text-sm font-medium text-[#9FADEB] hover:text-[#A7D8FF] transition"
               >
                 {label}
               </button>
@@ -54,7 +54,7 @@ export default function Landing() {
 
             <button
               onClick={() => router.push("/login")}
-              className="bg-blue-600 text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm"
+              className="bg-[#A7D8FF] text-[#040910] text-sm font-semibold px-5 py-2 rounded-lg hover:bg-[#9FADEB] transition shadow-sm"
             >
               Login
             </button>
@@ -62,7 +62,7 @@ export default function Landing() {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 rounded-lg text-slate-500"
+            className="md:hidden p-2 rounded-lg text-[#9FADEB]"
             onClick={() => setMobileOpen(!mobileOpen)}
           >
             <svg
@@ -83,7 +83,7 @@ export default function Landing() {
 
         {/* Mobile Navigation */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-slate-100 px-4 py-3 space-y-2 bg-white">
+          <div className="md:hidden border-t border-[#25234A] px-4 py-3 space-y-2 bg-[#0F0920]">
             {[
               ["Beranda", "hero"],
               ["Fitur", "fitur"],
@@ -92,7 +92,7 @@ export default function Landing() {
               <button
                 key={id}
                 onClick={() => scrollTo(id)}
-                className="block w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg"
+                className="block w-full text-left px-3 py-2 text-sm text-[#9FADEB] hover:bg-[#0F0920] rounded-lg"
               >
                 {label}
               </button>
@@ -100,7 +100,7 @@ export default function Landing() {
 
             <button
               onClick={() => router.push("/login")}
-              className="w-full bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+              className="w-full bg-[#A7D8FF] text-[#040910] text-sm font-semibold px-4 py-2 rounded-lg"
             >
               Login
             </button>
@@ -114,18 +114,18 @@ export default function Landing() {
         className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center"
       >
         <div>
-          <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-            <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
+          <div className="inline-flex items-center gap-2 bg-[#0F0920] text-[#9FADEB] text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
+            <span className="w-1.5 h-1.5 bg-[#A7D8FF] rounded-full animate-pulse" />
             Platform LMS #1 untuk Sekolah Indonesia
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 leading-tight mb-4">
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#FFFFFF] leading-tight mb-4">
             Belajar Lebih Mudah
             <br />
-            <span className="text-blue-600">Bersama CittClass.</span>
+            <span className="text-[#A7D8FF]">Bersama CittClass.</span>
           </h1>
 
-          <p className="text-slate-600 text-lg leading-relaxed mb-8">
+          <p className="text-[#9FADEB] text-lg leading-relaxed mb-8">
             Platform pembelajaran digital yang memudahkan siswa, guru, dan
             manajemen sekolah dalam satu ekosistem terintegrasi. Mulai belajar
             lebih efektif sekarang.
@@ -134,14 +134,14 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={() => router.push("/login")}
-              className="bg-blue-600 text-white font-semibold px-7 py-3.5 rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-200 text-base"
+              className="bg-[#A7D8FF] text-[#040910] font-semibold px-7 py-3.5 rounded-xl hover:bg-[#9FADEB] transition shadow-lg shadow-[#25234A] text-base"
             >
               Login Sekarang →
             </button>
 
             <button
               onClick={() => scrollTo("fitur")}
-              className="border border-slate-200 text-slate-700 font-semibold px-7 py-3.5 rounded-xl hover:bg-slate-50 transition text-base"
+              className="border border-[#25234A] text-[#9FADEB] font-semibold px-7 py-3.5 rounded-xl hover:bg-[#0F0920] transition text-base"
             >
               Lihat Fitur
             </button>
@@ -154,8 +154,8 @@ export default function Landing() {
               ["78+", "Mata Pelajaran"],
             ].map(([num, lbl]) => (
               <div key={lbl}>
-                <p className="text-xl font-bold text-slate-900">{num}</p>
-                <p className="text-xs text-slate-500">{lbl}</p>
+                <p className="text-xl font-bold text-[#FFFFFF]">{num}</p>
+                <p className="text-xs text-[#9FADEB]">{lbl}</p>
               </div>
             ))}
           </div>
@@ -163,11 +163,11 @@ export default function Landing() {
 
         {/* Illustration */}
         <div className="relative">
-          <div className="bg-gradient-to-br from-blue-50 to-sky-50 rounded-3xl p-8 relative overflow-hidden">
+          <div className="bg-gradient-to-br from-[#0F0920] to-[#25234A] rounded-3xl p-8 relative overflow-hidden">
             {/* Floating decoration */}
-            <div className="absolute top-4 right-4 w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center">
+            <div className="absolute top-4 right-4 w-12 h-12 bg-[#0F0920] rounded-2xl flex items-center justify-center">
               <svg
-                className="w-6 h-6 text-blue-500"
+                className="w-6 h-6 text-[#A7D8FF]"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -181,9 +181,9 @@ export default function Landing() {
               </svg>
             </div>
 
-            <div className="absolute bottom-4 left-4 w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
+            <div className="absolute bottom-4 left-4 w-10 h-10 bg-[#25234A] rounded-xl flex items-center justify-center">
               <svg
-                className="w-5 h-5 text-green-500"
+                className="w-5 h-5 text-[#A7D8FF]"
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -196,11 +196,11 @@ export default function Landing() {
             </div>
 
             {/* Main illustration */}
-            <div className="bg-white rounded-2xl shadow-xl p-5 mb-4">
+            <div className="bg-[#0F0920] rounded-2xl shadow-xl p-5 mb-4">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                <div className="w-10 h-10 bg-[#0F0920] rounded-xl flex items-center justify-center">
                   <svg
-                    className="w-5 h-5 text-blue-600"
+                    className="w-5 h-5 text-[#A7D8FF]"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -215,28 +215,28 @@ export default function Landing() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-[#FFFFFF]">
                     Pemrograman Web
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#9FADEB]">
                     Budi Santoso, S.Kom.
                   </p>
                 </div>
 
-                <span className="ml-auto text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                <span className="ml-auto text-xs bg-[#25234A] text-[#A7D8FF] px-2 py-0.5 rounded-full font-medium">
                   Live
                 </span>
               </div>
 
               <div className="space-y-2">
-                <div className="flex justify-between text-xs text-slate-500 mb-1">
+                <div className="flex justify-between text-xs text-[#9FADEB] mb-1">
                   <span>Progress Materi</span>
-                  <span className="font-semibold text-blue-600">75%</span>
+                  <span className="font-semibold text-[#A7D8FF]">75%</span>
                 </div>
 
-                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-2 bg-[#25234A] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-blue-500 rounded-full"
+                    className="h-full bg-[#A7D8FF] rounded-full"
                     style={{ width: "75%" }}
                   />
                 </div>
@@ -250,25 +250,25 @@ export default function Landing() {
                   label: "Quiz Aktif",
                   value: "3",
                   icon: "❓",
-                  color: "bg-amber-50 text-amber-600",
+                  color: "bg-[#25234A] text-[#9FADEB]",
                 },
                 {
                   label: "Tugas",
                   value: "5",
                   icon: "📝",
-                  color: "bg-blue-50 text-blue-600",
+                  color: "bg-[#0F0920] text-[#A7D8FF]",
                 },
                 {
                   label: "Materi",
                   value: "24",
                   icon: "📚",
-                  color: "bg-green-50 text-green-600",
+                  color: "bg-[#25234A] text-[#A7D8FF]",
                 },
                 {
                   label: "Nilai",
                   value: "87",
                   icon: "⭐",
-                  color: "bg-violet-50 text-violet-600",
+                  color: "bg-[#25234A] text-[#A7D8FF]",
                 },
               ].map((s) => (
                 <div
@@ -284,29 +284,29 @@ export default function Landing() {
           </div>
 
           {/* Floating cards */}
-          <div className="absolute -top-4 -left-4 bg-white rounded-xl shadow-lg p-3 flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center text-white text-sm">
+          <div className="absolute -top-4 -left-4 bg-[#0F0920] rounded-xl shadow-lg p-3 flex items-center gap-2">
+            <div className="w-8 h-8 bg-[#A7D8FF] rounded-lg flex items-center justify-center text-[#040910] text-sm">
               ✓
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-[#FFFFFF]">
                 Quiz Selesai!
               </p>
-              <p className="text-xs text-slate-500">Nilai: 95/100</p>
+              <p className="text-xs text-[#9FADEB]">Nilai: 95/100</p>
             </div>
           </div>
 
-          <div className="absolute -bottom-3 -right-3 bg-white rounded-xl shadow-lg p-3 flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center text-white text-xs font-bold">
+          <div className="absolute -bottom-3 -right-3 bg-[#0F0920] rounded-xl shadow-lg p-3 flex items-center gap-2">
+            <div className="w-8 h-8 bg-[#A7D8FF] rounded-lg flex items-center justify-center text-[#040910] text-xs font-bold">
               AI
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-[#FFFFFF]">
                 Materi Baru
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#9FADEB]">
                 CSS Grid & Flexbox
               </p>
             </div>
@@ -315,8 +315,8 @@ export default function Landing() {
       </section>
 
       {/* Statistik */}
-      <section className="bg-blue-600">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
+      <section className="bg-[#A7D8FF] text-[#040910]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-[#040910]">
           {[
             { num: "200+", label: "Siswa Aktif" },
             { num: "105+", label: "Guru Terdaftar" },
@@ -327,7 +327,7 @@ export default function Landing() {
               <p className="text-3xl sm:text-4xl font-extrabold">
                 {s.num}
               </p>
-              <p className="text-blue-200 text-sm mt-1 font-medium">
+              <p className="text-[#25234A] text-sm mt-1 font-medium">
                 {s.label}
               </p>
             </div>
@@ -341,15 +341,15 @@ export default function Landing() {
         className="max-w-6xl mx-auto px-4 sm:px-6 py-20"
       >
         <div className="text-center mb-12">
-          <span className="inline-block bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wide mb-3">
+          <span className="inline-block bg-[#0F0920] text-[#A7D8FF] text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wide mb-3">
             Fitur Utama
           </span>
 
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-3">
+          <h2 className="text-3xl sm:text-4xl font-bold text-[#FFFFFF] mb-3">
             Semua yang kamu butuhkan untuk belajar
           </h2>
 
-          <p className="text-slate-500 text-lg max-w-xl mx-auto">
+          <p className="text-[#9FADEB] text-lg max-w-xl mx-auto">
             CittClass hadir dengan fitur lengkap untuk mendukung proses
             pembelajaran yang efektif dan menyenangkan.
           </p>
@@ -373,8 +373,8 @@ export default function Landing() {
                   />
                 </svg>
               ),
-              color: "bg-blue-600",
-              bg: "bg-blue-50",
+              color: "bg-[#A7D8FF]",
+              bg: "bg-[#0F0920]",
               title: "Materi",
               desc: "Akses ribuan materi pembelajaran yang dikurasi oleh guru berpengalaman. Tersedia dalam format PDF, dokumen, dan presentasi interaktif yang mudah diunduh.",
               tags: ["PDF", "Dokumen", "Slide"],
@@ -395,8 +395,8 @@ export default function Landing() {
                   />
                 </svg>
               ),
-              color: "bg-sky-500",
-              bg: "bg-sky-50",
+              color: "bg-[#A7D8FF]",
+              bg: "bg-[#25234A]",
               title: "Video Pembelajaran",
               desc: "Tonton video pembelajaran berkualitas tinggi kapan saja dan di mana saja. Belajar dengan cara yang lebih visual dan mudah dipahami.",
               tags: ["HD Video", "Streaming", "Download"],
@@ -417,8 +417,8 @@ export default function Landing() {
                   />
                 </svg>
               ),
-              color: "bg-green-500",
-              bg: "bg-green-50",
+              color: "bg-[#A7D8FF]",
+              bg: "bg-[#A7D8FF]",
               title: "Quiz dan Latihan",
               desc: "Uji pemahaman dengan quiz interaktif dan latihan soal yang dibuat langsung oleh guru. Dapatkan feedback instan dan pantau perkembangan belajarmu.",
               tags: ["Multiple Choice", "Auto-graded", "Feedback"],
@@ -426,7 +426,7 @@ export default function Landing() {
           ].map((f) => (
             <div
               key={f.title}
-              className="bg-white rounded-2xl border border-slate-100 p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group"
+              className="bg-[#0F0920] rounded-2xl border border-[#25234A] p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group"
             >
               <div
                 className={`w-14 h-14 ${f.bg} ${f.color.replace(
@@ -437,11 +437,11 @@ export default function Landing() {
                 {f.icon}
               </div>
 
-              <h3 className="text-lg font-bold text-slate-900 mb-2">
+              <h3 className="text-lg font-bold text-[#FFFFFF] mb-2">
                 {f.title}
               </h3>
 
-              <p className="text-slate-500 text-sm leading-relaxed mb-4">
+              <p className="text-[#9FADEB] text-sm leading-relaxed mb-4">
                 {f.desc}
               </p>
 
@@ -449,7 +449,7 @@ export default function Landing() {
                 {f.tags.map((t) => (
                   <span
                     key={t}
-                    className="bg-slate-100 text-slate-600 text-xs px-2.5 py-1 rounded-full font-medium"
+                    className="bg-[#25234A] text-[#9FADEB] text-xs px-2.5 py-1 rounded-full font-medium"
                   >
                     {t}
                   </span>
@@ -461,25 +461,25 @@ export default function Landing() {
       </section>
 
       {/* Cara Kerja */}
-      <section className="bg-slate-50 py-20">
+      <section className="bg-[#0F0920] py-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
-            <span className="inline-block bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wide mb-3">
+            <span className="inline-block bg-[#0F0920] text-[#A7D8FF] text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wide mb-3">
               Cara Kerja
             </span>
 
-            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-3">
+            <h2 className="text-3xl sm:text-4xl font-bold text-[#FFFFFF] mb-3">
               Belajar dalam 3 Langkah
             </h2>
 
-            <p className="text-slate-500 text-lg">
+            <p className="text-[#9FADEB] text-lg">
               Mulai perjalanan belajarmu dengan CittClass sangat mudah dan
               cepat.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 relative">
-            <div className="hidden md:block absolute top-12 left-1/3 right-1/3 h-0.5 bg-gradient-to-r from-blue-200 to-blue-300" />
+            <div className="hidden md:block absolute top-12 left-1/3 right-1/3 h-0.5 bg-gradient-to-r from-[#9FADEB] to-[#A7D8FF]" />
 
             {[
               {
@@ -505,19 +505,19 @@ export default function Landing() {
                 key={s.step}
                 className="relative flex flex-col items-center text-center"
               >
-                <div className="w-24 h-24 bg-white rounded-3xl shadow-lg flex items-center justify-center text-4xl mb-5 border border-slate-100">
+                <div className="w-24 h-24 bg-[#0F0920] rounded-3xl shadow-lg flex items-center justify-center text-4xl mb-5 border border-[#25234A]">
                   {s.icon}
                 </div>
 
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-bold">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 bg-[#A7D8FF] text-[#040910] rounded-full flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 mb-2">
+                <h3 className="text-lg font-bold text-[#FFFFFF] mb-2">
                   {s.title}
                 </h3>
 
-                <p className="text-slate-500 text-sm leading-relaxed">
+                <p className="text-[#9FADEB] text-sm leading-relaxed">
                   {s.desc}
                 </p>
               </div>
@@ -528,10 +528,10 @@ export default function Landing() {
 
       {/* CTA */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-        <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-3xl p-10 sm:p-14 text-center text-white relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0F0920] to-[#25234A] rounded-3xl p-10 sm:p-14 text-center text-white relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-1/2 translate-x-1/2" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white rounded-full translate-y-1/2 -translate-x-1/2" />
+            <div className="absolute top-0 right-0 w-64 h-64 bg-[#0F0920] rounded-full -translate-y-1/2 translate-x-1/2" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#0F0920] rounded-full translate-y-1/2 -translate-x-1/2" />
           </div>
 
           <div className="relative">
@@ -539,14 +539,14 @@ export default function Landing() {
               Siap Mulai Belajar?
             </h2>
 
-            <p className="text-blue-200 text-lg mb-8 max-w-xl mx-auto">
+            <p className="text-[#9FADEB] text-lg mb-8 max-w-xl mx-auto">
               Bergabung bersama ribuan siswa dan guru yang telah merasakan
               manfaat CittClass dalam proses pembelajaran.
             </p>
 
             <button
               onClick={() => router.push("/login")}
-              className="bg-white text-blue-700 font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition text-base shadow-xl"
+              className="bg-[#A7D8FF] text-[#040910] font-bold px-8 py-3.5 rounded-xl hover:bg-[#9FADEB] transition text-base shadow-xl"
             >
               Mulai Sekarang →
             </button>
@@ -555,11 +555,11 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer id="kontak" className="bg-slate-900 text-white">
+      <footer id="kontak" className="bg-[#0F0920] text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-[#A7D8FF] rounded-lg flex items-center justify-center">
                 <svg
                   className="w-5 h-5 text-white"
                   fill="currentColor"
@@ -572,7 +572,7 @@ export default function Landing() {
               <span className="font-bold text-xl">CittClass</span>
             </div>
 
-            <p className="text-slate-400 text-sm leading-relaxed max-w-xs mb-5">
+            <p className="text-[#9FADEB] text-sm leading-relaxed max-w-xs mb-5">
               Platform Learning Management System untuk sekolah Indonesia.
               Memudahkan proses belajar mengajar yang modern dan efisien.
             </p>
@@ -581,7 +581,7 @@ export default function Landing() {
               {["Twitter", "Instagram", "Facebook", "YouTube"].map((s) => (
                 <button
                   key={s}
-                  className="w-8 h-8 bg-slate-800 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-blue-600 transition text-xs font-bold"
+                  className="w-8 h-8 bg-[#0F0920] rounded-lg flex items-center justify-center text-[#9FADEB] hover:text-[#040910] hover:bg-[#A7D8FF] transition text-xs font-bold"
                 >
                   {s[0]}
                 </button>
@@ -590,11 +590,11 @@ export default function Landing() {
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-[#FFFFFF]">
               Platform
             </h4>
 
-            <ul className="space-y-2 text-sm text-slate-400">
+            <ul className="space-y-2 text-sm text-[#9FADEB]">
               {["Beranda", "Fitur", "Cara Kerja", "Harga", "FAQ"].map(
                 (l) => (
                   <li key={l}>
@@ -611,11 +611,11 @@ export default function Landing() {
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-slate-300">
+            <h4 className="font-semibold mb-4 text-sm uppercase tracking-wide text-[#FFFFFF]">
               Kontak
             </h4>
 
-            <ul className="space-y-2 text-sm text-slate-400">
+            <ul className="space-y-2 text-sm text-[#9FADEB]">
               <li>info@cittclass.id</li>
               <li>+62 21 1234 5678</li>
               <li>Jakarta, Indonesia</li>
@@ -623,7 +623,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+        <div className="border-t border-[#0F0920] py-5 text-center text-xs text-[#9FADEB]">
           © 2026 CittClass. All rights reserved. Platform LMS untuk sekolah
           Indonesia.
         </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,10 +45,10 @@ const quizzes: QuizData[] = [
   { title: "Latihan Dasar HTML", subject: "Pemrograman Web", teacher: "Hendra Gunawan", questions: 10, duration: "15 menit", due: "Selesai", status: "Selesai" },
 ];
 const studentStats: { label: string; value: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { label: "Materi tersedia", value: "24", icon: BookOpen, bg: "#edf4ff", fg: "#4179dc" },
-  { label: "Tugas aktif", value: "3", icon: ClipboardList, bg: "#fff5e9", fg: "#d9963e" },
-  { label: "Quiz & latihan", value: "3", icon: CircleHelp, bg: "#f3efff", fg: "#876ad8" },
-  { label: "Progress belajar", value: "82%", icon: Activity, bg: "#eaf8f0", fg: "#36a477" },
+  { label: "Materi tersedia", value: "24", icon: BookOpen, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Tugas aktif", value: "3", icon: ClipboardList, bg: "#25234A", fg: "#9FADEB" },
+  { label: "Quiz & latihan", value: "3", icon: CircleHelp, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Progress belajar", value: "82%", icon: Activity, bg: "#25234A", fg: "#A7D8FF" },
 ];
 const students = [
   ["Aisyah Putri Ramadhani", "2210001", "XII RPL 1", "Aktif", "88%"], ["Bima Arya Saputra", "2220014", "XI TKJ 2", "Aktif", "74%"],
@@ -62,16 +62,16 @@ const teachers = [
   ["Bagus Wicaksono, S.Ds.", "198911252013011008", "Desain Grafis", "XII DKV 1, XI DKV 2", "7", "Aktif"],
 ];
 const principalStats: { label: string; value: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { label: "Total Guru", value: "42", icon: Users, bg: "#edf4ff", fg: "#4079d6" },
-  { label: "Total Siswa", value: "684", icon: GraduationCap, bg: "#edf8f2", fg: "#36a579" },
-  { label: "Total Kelas", value: "24", icon: LayoutDashboard, bg: "#fff5e9", fg: "#d7953f" },
-  { label: "Mata Pelajaran", value: "38", icon: BookOpen, bg: "#f3efff", fg: "#8769d7" },
+  { label: "Total Guru", value: "42", icon: Users, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Total Siswa", value: "684", icon: GraduationCap, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Total Kelas", value: "24", icon: LayoutDashboard, bg: "#25234A", fg: "#9FADEB" },
+  { label: "Mata Pelajaran", value: "38", icon: BookOpen, bg: "#25234A", fg: "#A7D8FF" },
 ];
 const curriculumStats: { label: string; value: string; icon: LucideIcon; bg: string; fg: string }[] = [
-  { label: "Guru Aktif", value: "42", icon: Users, bg: "#edf4ff", fg: "#4079d6" },
-  { label: "Kelas Aktif", value: "24", icon: LayoutDashboard, bg: "#edf8f2", fg: "#36a579" },
-  { label: "Tugas Berjalan", value: "18", icon: ClipboardList, bg: "#fff5e9", fg: "#d7953f" },
-  { label: "Aktivitas Belajar", value: "86%", icon: Activity, bg: "#f3efff", fg: "#8769d7" },
+  { label: "Guru Aktif", value: "42", icon: Users, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Kelas Aktif", value: "24", icon: LayoutDashboard, bg: "#25234A", fg: "#A7D8FF" },
+  { label: "Tugas Berjalan", value: "18", icon: ClipboardList, bg: "#25234A", fg: "#9FADEB" },
+  { label: "Aktivitas Belajar", value: "86%", icon: Activity, bg: "#25234A", fg: "#A7D8FF" },
 ];
 const monitoredTasks = [
   ["Membangun Halaman Web Responsif", "Hendra Gunawan", "Pemrograman Web", "XII RPL 1", "20 Okt 2026", "24 / 32", "Berlangsung"],

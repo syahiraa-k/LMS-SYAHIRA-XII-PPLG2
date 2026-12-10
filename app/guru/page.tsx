@@ -198,6 +198,8 @@ export default function TeacherDashboard() {
   const [noticeError, setNoticeError] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Semua status");
+  const [quizKindFilter, setQuizKindFilter] = useState<"Semua" | "Quiz" | "Ujian">("Semua");
+  const [viewingQuiz, setViewingQuiz] = useState<Item | null>(null);
   const [selectedClass, setSelectedClass] = useState("all");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [modalKind, setModalKind] = useState<ItemKind | null>(null);
@@ -304,11 +306,11 @@ export default function TeacherDashboard() {
     const matchesSection = section === "overview"
       || (section === "materials" && item.kind === "Materi")
       || (section === "assignments" && (item.kind === "Tugas" || item.kind === "Project"))
-      || (section === "quizzes" && (item.kind === "Quiz" || item.kind === "Ujian"));
+      || (section === "quizzes" && (item.kind === "Quiz" || item.kind === "Ujian") && (quizKindFilter === "Semua" || item.kind === quizKindFilter));
     const matchesQuery = `${item.title} ${item.subject} ${item.group}`.toLowerCase().includes(query.toLowerCase());
     const matchesStatus = statusFilter === "Semua status" || item.status === statusFilter;
     return matchesSection && matchesQuery && matchesStatus;
-  }), [allItems, query, section, statusFilter]);
+  }), [allItems, query, section, statusFilter, quizKindFilter]);
 
   const setMessage = (message: string, isError = false) => {
     setNotice(message);
@@ -323,6 +325,10 @@ export default function TeacherDashboard() {
   };
 
   const openNewItem = (kind: ItemKind) => {
+    if (kind === "Quiz" || kind === "Ujian") {
+      router.push(`/guru/quiz/buat?type=${kind.toLowerCase()}`);
+      return;
+    }
     setEditingItem(null);
     setQuizQuestions([]);
     setQuestionFile(null);
@@ -519,6 +525,10 @@ export default function TeacherDashboard() {
   };
 
   const editItem = (item: Item) => {
+    if (item.kind === "Quiz" || item.kind === "Ujian") {
+      router.push(`/guru/quiz/buat?type=${item.kind.toLowerCase()}&id=${item.id}`);
+      return;
+    }
     setEditingItem(item);
     setQuizQuestions(normalizeQuizQuestions(item.questions || []));
     setQuestionFile(null);
@@ -526,6 +536,47 @@ export default function TeacherDashboard() {
     setQuestionImportError(false);
     setSelectedFile(null);
     setModalKind(item.kind);
+  };
+
+  const duplicateItem = (item: Item) => {
+    if (item.kind === "Quiz" || item.kind === "Ujian") {
+      router.push(`/guru/quiz/buat?type=${item.kind.toLowerCase()}&duplicate=${item.id}`);
+    }
+  };
+
+  const toggleQuizStatus = async (item: Item) => {
+    if (!sessionToken.current || (item.kind !== "Quiz" && item.kind !== "Ujian")) return;
+    const nextStatus: Status = item.status === "Aktif" ? "Draft" : "Aktif";
+    setSaving(true);
+    try {
+      const body = {
+        subject_id: item.subjectId,
+        class_id: item.classId,
+        title: item.title,
+        description: item.description,
+        content_url: item.contentUrl,
+        kind: item.kind,
+        status: nextStatus,
+        deadline: item.deadline ? new Date(item.deadline).toISOString() : null,
+        max_score: item.maxScore,
+        duration_minutes: item.durationMinutes,
+        questions: item.questions || [],
+      };
+      const response = await apiRequest<Item>(`/teacher/quizzes/${item.id}`, sessionToken.current, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      setMessage(response.message || `Status ${item.kind} diubah menjadi ${nextStatus}.`);
+      await refresh();
+    } catch (error) {
+      if (error instanceof APIError && error.status === 401) {
+        signOut();
+        return;
+      }
+      setMessage(error instanceof Error ? error.message : "Gagal mengubah status.", true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const selectMaterialFile = (file?: File) => {
@@ -641,7 +692,7 @@ export default function TeacherDashboard() {
       <Link href="/" className="teacher-brand"><span className="teacher-brand-mark">C</span><span>Citt<span>Class</span><small>RUANG GURU</small></span></Link>
       <span className="teacher-nav-label">MENU UTAMA</span>
       <nav className="teacher-nav">{NAVIGATION.map(({ id, title, icon: Icon }) =>
-        <button key={id} className={section === id ? "active" : ""} onClick={() => { setSection(id); setMobileOpen(false); }}>
+        <button key={id} className={section === id ? "active" : ""} onClick={() => { if (id === "grades") { router.push("/guru/penilaian"); setMobileOpen(false); return; } setSection(id); setMobileOpen(false); }}>
           <Icon size={18} /><span>{title}</span>{id === "assignments" && assignments.length > 0 && <i>{assignments.length}</i>}
         </button>)}</nav>
       <div className="teacher-side-bottom">
@@ -678,13 +729,26 @@ export default function TeacherDashboard() {
             <h1>{section === "overview" ? <>Selamat datang, {teacherName.split(" ")[0]} <span>✦</span></> : SECTION_TITLE[section]}</h1>
             <p>{section === "overview" ? "Ringkasan materi dan aktivitas pembelajaran dari akunmu." : `Kelola ${SECTION_TITLE[section].toLowerCase()} yang kamu ampu.`}</p>
           </div>
-          {section !== "overview" && section !== "students" && <button className="t-button t-primary" onClick={() => {
-            if (section === "grades") downloadGrades();
-            else openNewItem(section === "materials" ? "Materi" : section === "assignments" ? "Tugas" : "Quiz");
-          }}>
-            {section === "grades" ? <FileText size={17} /> : <Plus size={17} />}
-            {section === "grades" ? "Unduh laporan nilai" : section === "materials" ? "Tambah materi" : section === "assignments" ? "Buat tugas" : "Buat quiz"}
-          </button>}
+          {section !== "overview" && section !== "students" && (
+            section === "quizzes" ? (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="t-button t-outline" onClick={() => openNewItem("Ujian")}>
+                  <Plus size={17} /> Buat ujian
+                </button>
+                <button className="t-button t-primary" onClick={() => openNewItem("Quiz")}>
+                  <Plus size={17} /> Buat quiz
+                </button>
+              </div>
+            ) : (
+              <button className="t-button t-primary" onClick={() => {
+                if (section === "grades") downloadGrades();
+                else openNewItem(section === "materials" ? "Materi" : "Tugas");
+              }}>
+                {section === "grades" ? <FileText size={17} /> : <Plus size={17} />}
+                {section === "grades" ? "Unduh laporan nilai" : section === "materials" ? "Tambah materi" : "Buat tugas"}
+              </button>
+            )
+          )}
         </div>
 
         {loadError && <div className="teacher-toast teacher-toast-error" role="alert">{loadError}<button onClick={() => void refresh()} aria-label="Coba lagi">Coba lagi</button></div>}
@@ -695,17 +759,17 @@ export default function TeacherDashboard() {
         {section === "overview" && <>
           <div className="teacher-stats">
             {[
-              { label: "Total Materi", value: materials.length, sub: "Tersimpan di backend", icon: BookOpen, bg: "#e9f1ff", fg: "#3b78e7" },
-              { label: "Tugas Aktif", value: activeAssignments, sub: `${assignments.length} tugas & project`, icon: ClipboardList, bg: "#fff3e7", fg: "#dc8b37" },
-              { label: "Quiz & Ujian", value: quizzes.length, sub: "Dikelola oleh akunmu", icon: CircleHelp, bg: "#f2edff", fg: "#8262dc" },
-              { label: "Total Siswa", value: context?.students.length || 0, sub: `Di ${context?.classes.length || 0} kelas yang diampu`, icon: Users, bg: "#e9f8f1", fg: "#35a878" },
+              { label: "Total Materi", value: materials.length, sub: "Tersimpan di backend", icon: BookOpen, bg: "#25234A", fg: "#A7D8FF" },
+              { label: "Tugas Aktif", value: activeAssignments, sub: `${assignments.length} tugas & project`, icon: ClipboardList, bg: "#25234A", fg: "#9FADEB" },
+              { label: "Quiz & Ujian", value: quizzes.length, sub: "Dikelola oleh akunmu", icon: CircleHelp, bg: "#25234A", fg: "#A7D8FF" },
+              { label: "Total Siswa", value: context?.students.length || 0, sub: `Di ${context?.classes.length || 0} kelas yang diampu`, icon: Users, bg: "#25234A", fg: "#A7D8FF" },
             ].map(({ label, value, sub, icon: Icon, bg, fg }) =>
               <article className="teacher-stat" key={label}><div className="stat-top"><span>{label}</span><i style={{ background: bg, color: fg }}><Icon size={18} /></i></div><div className="stat-value">{value}</div><p>{sub}</p></article>)}
           </div>
           <div className="teacher-dashboard-grid">
             <section className="teacher-panel work-panel">
               <div className="panel-heading"><div><h2>Aktivitas terbaru</h2><p>Materi, tugas, project, quiz, dan ujianmu</p></div><button className="panel-link" onClick={() => setSection("assignments")}>Lihat aktivitas <ArrowRight size={14} /></button></div>
-              <ActivityTable items={visibleItems.slice(0, 6)} onEdit={editItem} onDelete={item => void deleteItem(item)} />
+              <ActivityTable items={visibleItems.slice(0, 6)} onEdit={editItem} onDelete={item => void deleteItem(item)} onDuplicate={duplicateItem} onView={setViewingQuiz} onToggleStatus={item => void toggleQuizStatus(item)} />
             </section>
             <section className="teacher-panel class-panel">
               <div className="panel-heading"><div><h2>Kelas yang diampu</h2><p>Siswa terdaftar per kelas</p></div></div>
@@ -767,18 +831,92 @@ export default function TeacherDashboard() {
 
         {(section === "materials" || section === "assignments" || section === "quizzes") && <section className="teacher-panel work-panel">
           <div className="panel-heading"><div><h2>{SECTION_TITLE[section]}</h2><p>Kelola data yang tersimpan di backend.</p></div>
-            <div className="table-tools"><label className="teacher-search"><Search size={16} /><input id="teacher-search" placeholder="Cari aktivitas..." value={query} onChange={event => setQuery(event.target.value)} /></label>
+            <div className="table-tools">
+              {section === "quizzes" && (
+                <div style={{ display: "flex", gap: 6 }}>
+                  {(["Semua", "Quiz", "Ujian"] as const).map(k => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`t-button ${quizKindFilter === k ? "t-primary" : "t-outline"}`}
+                      style={{ height: 29, padding: "0 10px", fontSize: 11 }}
+                      onClick={() => setQuizKindFilter(k)}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <label className="teacher-search"><Search size={16} /><input id="teacher-search" placeholder="Cari aktivitas..." value={query} onChange={event => setQuery(event.target.value)} /></label>
               <select className="period-select" aria-label="Filter status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option>Semua status</option><option>Aktif</option><option>Draft</option></select>
             </div>
           </div>
-          <ActivityTable items={visibleItems} onEdit={editItem} onDelete={item => void deleteItem(item)} />
+          <ActivityTable items={visibleItems} onEdit={editItem} onDelete={item => void deleteItem(item)} onDuplicate={duplicateItem} onView={setViewingQuiz} onToggleStatus={item => void toggleQuizStatus(item)} />
         </section>}
+
+        {viewingQuiz && (
+          <div className="teacher-modal-backdrop" role="presentation" onClick={() => setViewingQuiz(null)}>
+            <div className="teacher-modal" style={{ width: 680, maxHeight: "85vh", padding: 24 }} onClick={e => e.stopPropagation()}>
+              <div className="modal-head" style={{ marginBottom: 16 }}>
+                <div>
+                  <span className="eyebrow">{viewingQuiz.kind} · {viewingQuiz.subject}</span>
+                  <h2>{viewingQuiz.title}</h2>
+                </div>
+                <button type="button" className="modal-close" onClick={() => setViewingQuiz(null)} aria-label="Tutup"><X size={19} /></button>
+              </div>
+
+              <div style={{ display: "grid", gap: 12, marginBottom: 16, fontSize: 11, color: "#9FADEB" }}>
+                <div><b>Kelas:</b> {viewingQuiz.group}</div>
+                <div><b>Durasi:</b> {viewingQuiz.durationMinutes} menit · <b>Status:</b> {viewingQuiz.status}</div>
+                {viewingQuiz.description && <div><b>Deskripsi:</b> {viewingQuiz.description}</div>}
+              </div>
+
+              <div style={{ borderTop: "1px solid #25234A", paddingTop: 16 }}>
+                <h3 style={{ fontSize: 12, fontWeight: 800, color: "#FFFFFF", marginBottom: 10 }}>Daftar Soal ({viewingQuiz.questions?.length || 0} Soal)</h3>
+                <div style={{ display: "grid", gap: 10, maxHeight: 380, overflowY: "auto", paddingRight: 4 }}>
+                  {(viewingQuiz.questions || []).map((q, qIdx) => (
+                    <div key={q.number || qIdx} style={{ border: "1px solid #25234A", borderRadius: 8, padding: 12, background: "#0F0920", display: "grid", gap: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, color: "#FFFFFF", fontSize: 11 }}>
+                        <span>Soal {qIdx + 1} ({q.question_type || "multiple_choice"})</span>
+                        <span>{q.points || 10} PT</span>
+                      </div>
+                      <div style={{ fontSize: 12, color: "#FFFFFF" }}>{q.text}</div>
+                      {q.question_type !== "essay" && q.options && (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginTop: 4, fontSize: 11, color: "#9FADEB" }}>
+                          {Object.entries(q.options).map(([optKey, optVal]) => (
+                            <div key={optKey} style={q.answer === optKey ? { color: "#A7D8FF", fontWeight: 700 } : undefined}>
+                              <b>{optKey}.</b> {optVal} {q.answer === optKey ? "(Kunci)" : ""}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {(!viewingQuiz.questions || viewingQuiz.questions.length === 0) && (
+                    <p style={{ textAlign: "center", color: "#9FADEB", padding: 20 }}>Tidak ada soal pada quiz ini.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="modal-actions" style={{ marginTop: 20 }}>
+                <button type="button" className="t-button t-outline" onClick={() => setViewingQuiz(null)}>Tutup</button>
+                <button type="button" className="t-button t-primary" onClick={() => {
+                  const item = viewingQuiz;
+                  setViewingQuiz(null);
+                  router.push(`/guru/quiz/buat?type=${item.kind.toLowerCase()}&id=${item.id}`);
+                }}>
+                  Edit Soal & Metadata
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
       <footer className="teacher-footer"><span>© 2026 CittClass</span><span>Ruang belajar, tumbuh bersama.</span><a href="mailto:admin@cn.edu"><CircleHelp size={14} />Pusat bantuan</a></footer>
     </main>
 
-    {modalKind && <div className="teacher-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeModal(); }}>
-      <form className="teacher-modal" onSubmit={saveItem}>
+    {modalKind && <div className={`teacher-modal-backdrop${modalKind === "Materi" || modalKind === "Tugas" || modalKind === "Project" ? " teacher-modal-form-backdrop" : ""}`} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeModal(); }}>
+      <form className={`teacher-modal${modalKind === "Materi" || modalKind === "Tugas" || modalKind === "Project" ? " teacher-modal-form" : ""}`} onSubmit={saveItem}>
         <div className="modal-head"><div><span className="eyebrow">KEGIATAN PEMBELAJARAN</span><h2>{editingItem ? "Edit" : "Buat"} {modalKind.toLowerCase()}</h2></div><button type="button" className="modal-close" onClick={closeModal} disabled={saving || importingQuestions} aria-label="Tutup"><X size={19} /></button></div>
         {modalKind === "Quiz" || modalKind === "Ujian" ? <label>Jenis aktivitas<select name="kind" value={modalKind} onChange={event => setModalKind(event.target.value as ItemKind)}><option>Quiz</option><option>Ujian</option></select></label> : null}
         <label>Judul<input name="title" defaultValue={editingItem?.title || ""} placeholder={`Contoh: ${modalKind} Pemrograman Web`} required autoFocus /></label>
@@ -878,14 +1016,35 @@ export default function TeacherDashboard() {
   </div>;
 }
 
-function ActivityTable({ items, onEdit, onDelete }: { items: Item[]; onEdit: (item: Item) => void; onDelete: (item: Item) => void }) {
+function ActivityTable({ items, onEdit, onDelete, onDuplicate, onView, onToggleStatus }: { items: Item[]; onEdit: (item: Item) => void; onDelete: (item: Item) => void; onDuplicate?: (item: Item) => void; onView?: (item: Item) => void; onToggleStatus?: (item: Item) => void }) {
   return <div className="activity-table-wrap"><table className="activity-table"><thead><tr><th>AKTIVITAS</th><th>MATA PELAJARAN</th><th>KELAS</th><th>TANGGAL / DEADLINE</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
     <tbody>{items.length ? items.map(item => <tr key={`${item.kind}-${item.id}`}>
       <td><span className={`activity-type type-${item.kind.toLowerCase()}`}>{item.kind === "Materi" ? <BookOpen size={16} /> : item.kind === "Tugas" || item.kind === "Project" ? <ClipboardList size={16} /> : <CircleHelp size={16} />}</span>
         <b>{item.title}</b>{item.contentUrl && <a className="activity-resource" href={item.contentUrl} target="_blank" rel="noreferrer">Buka tautan</a>}</td>
       <td>{item.subject}</td><td>{item.group}</td><td>{item.date}</td>
-      <td><span className={`status-chip ${item.status === "Aktif" ? "status-green" : "status-gray"}`}><i />{item.status}</span></td>
-      <td><div className="activity-actions"><button className="more-button" aria-label={`Edit ${item.title}`} title="Edit" onClick={() => onEdit(item)}>Edit</button><button className="more-button action-delete" aria-label={`Hapus ${item.title}`} title="Hapus" onClick={() => onDelete(item)}>Hapus</button></div></td>
+      <td>
+        <span
+          className={`status-chip ${item.status === "Aktif" ? "status-green" : "status-gray"}`}
+          style={item.kind === "Quiz" || item.kind === "Ujian" ? { cursor: "pointer" } : undefined}
+          title={item.kind === "Quiz" || item.kind === "Ujian" ? "Klik untuk ubah status" : undefined}
+          onClick={() => { if ((item.kind === "Quiz" || item.kind === "Ujian") && onToggleStatus) onToggleStatus(item); }}
+        >
+          <i />{item.status}
+        </span>
+      </td>
+      <td><div className="activity-actions">
+        {(item.kind === "Quiz" || item.kind === "Ujian") && onView && (
+          <button className="more-button" aria-label={`Lihat soal ${item.title}`} title="Lihat soal" onClick={() => onView(item)}>Soal</button>
+        )}
+        {(item.kind === "Quiz" || item.kind === "Ujian") && (
+          <Link className="more-button" aria-label={`Lihat hasil ${item.title}`} title="Lihat hasil" href={`/guru/quiz/hasil/${item.id}`}>Lihat Hasil</Link>
+        )}
+        <button className="more-button" aria-label={`Edit ${item.title}`} title="Edit" onClick={() => onEdit(item)}>Edit</button>
+        {(item.kind === "Quiz" || item.kind === "Ujian") && onDuplicate && (
+          <button className="more-button" aria-label={`Duplikat ${item.title}`} title="Duplikat" onClick={() => onDuplicate(item)}>Duplikat</button>
+        )}
+        <button className="more-button action-delete" aria-label={`Hapus ${item.title}`} title="Hapus" onClick={() => onDelete(item)}>Hapus</button>
+      </div></td>
     </tr>) : <tr><td colSpan={6} className="table-empty"><span><FileText size={22} /></span><b>Belum ada data</b><small>Data yang sesuai dengan pencarian belum tersedia.</small></td></tr>}</tbody>
   </table></div>;
 }
