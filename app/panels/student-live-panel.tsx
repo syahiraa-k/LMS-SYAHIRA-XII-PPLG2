@@ -419,7 +419,7 @@ export default function StudentLivePanel({ section }: { section: StudentPanelSec
           <small>Guru: {item.teacher}</small>
           {item.submission?.graded && <small className="student-submission-score">Nilai otomatis {item.submission.score}/{item.submission.max_score}</small>}
         </div><div className="quiz-action"><StatusBadge value={activityStatus(item)} />
-          {(item.submission?.status === "in_progress" || (!item.submission && !hasDeadlinePassed(item))) && <button className="role-primary-button small" disabled={!item.questions?.length || saving} onClick={() => { const startedAt = performance.now(); void openQuizAttempt(item, startedAt); }}>
+          {(item.submission?.status === "in_progress" || (!item.submission && !hasDeadlinePassed(item))) && <button className="role-primary-button small" disabled={!item.questions?.length || saving} onClick={() => { router.push(`/siswa/quiz/${item.id}/attempt`); }}>
             {!item.questions?.length ? "Soal belum tersedia" : item.submission?.status === "in_progress" ? "Lanjutkan" : "Mulai kerjakan"} <ArrowRight size={14} />
           </button>}
         </div>

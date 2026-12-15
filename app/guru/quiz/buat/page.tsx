@@ -32,6 +32,8 @@ type AssignmentRecord = {
   id: number;
   subject_id: number;
   class_id: number | null;
+  class_ids?: number[];
+  classes?: { id: number; name: string }[];
   title: string;
   description: string;
   content_url: string;
@@ -90,7 +92,7 @@ function QuizBuilderContent() {
   const [context, setContext] = useState<TeacherContext | null>(null);
   const [title, setTitle] = useState("");
   const [subjectId, setSubjectId] = useState<number | string>("");
-  const [classId, setClassId] = useState<string>("");
+  const [classIds, setClassIds] = useState<number[]>([]);
   const [status, setStatus] = useState<"Draft" | "Aktif">("Aktif");
   const [deadline, setDeadline] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(30);
@@ -169,7 +171,7 @@ function QuizBuilderContent() {
             if (found && active) {
               setTitle(duplicateId ? `${found.title} (Salinan)` : found.title);
               setSubjectId(found.subject_id);
-              setClassId(found.class_id ? String(found.class_id) : "");
+              setClassIds((found.classes && found.classes.length ? found.classes.map((c:any) => c.id) : (found.class_id ? [found.class_id] : [])));
               setStatus(duplicateId ? "Draft" : found.status);
               setDeadline(found.deadline && !found.deadline.startsWith("0001-01-01") ? toLocalDateTime(found.deadline) : "");
               setDurationMinutes(found.duration_minutes || 30);
@@ -321,7 +323,8 @@ function QuizBuilderContent() {
 
     const body = {
       subject_id: Number(subjectId),
-      class_id: classId ? Number(classId) : null,
+      class_ids: classIds,
+      class_id: classIds.length ? classIds[0] : null,
       title: title.trim(),
       description: description.trim(),
       content_url: contentUrl.trim(),
@@ -436,14 +439,17 @@ function QuizBuilderContent() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
               <label style={{ display: "grid", gap: 6, fontWeight: 700, color: "#FFFFFF" }}>
                 Kelas Sasaran
-                <select
-                  style={{ border: "1px solid #25234A", borderRadius: 8, padding: "10px 12px", background: "#0F0920", color: "#FFFFFF" }}
-                  value={classId}
-                  onChange={e => setClassId(e.target.value)}
-                >
-                  <option value="">Semua Kelas</option>
-                  {context?.classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: 8, border: "1px solid #25234A", borderRadius: 8, background: "#0F0920" }}>
+                  {context?.classes.map(c => (
+                    <label key={c.id} style={{ display: "flex", alignItems: "center", gap: 6, color: "#FFFFFF", fontSize: 13 }}>
+                      <input type="checkbox" checked={classIds.includes(c.id)} onChange={e => {
+                        if (e.target.checked) setClassIds(prev => [...prev, c.id]);
+                        else setClassIds(prev => prev.filter(x => x !== c.id));
+                      }} />
+                      {c.name}
+                    </label>
+                  ))}
+                </div>
               </label>
 
               <label style={{ display: "grid", gap: 6, fontWeight: 700, color: "#FFFFFF" }}>

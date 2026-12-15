@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import type { ReactNode, FormEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
 /* ---------------- Tipe data ---------------- */
 type Role = "admin" | "guru" | "siswa" | "kepsek" | "kurikulum";
 type Status = "aktif" | "nonaktif";
@@ -25,6 +26,10 @@ interface User {
   nisn?: string;
   nip?: string;
   jurusanId?: string;
+  /** Kunci kanonis kelas untuk filter: id lokal SchoolClass (data lama boleh berisi String(backendId)). */
+  classId?: string;
+  /** class_id backend asli dari API — sumber utama resolusi filter kelas. */
+  backendClassId?: number;
   kelas?: string;
   subjects?: string[];
   specialty?: string;
@@ -34,9 +39,36 @@ interface SchoolClass { id: string; backendId?: number; name: string; level: str
 interface Activity { id: string; ts: number; actor: string; action: string; target?: string; kind: ActivityKind; }
 interface DB { users: User[]; majors: Major[]; classes: SchoolClass[]; activities: Activity[]; }
 interface Toast { id: string; msg: string; type: "ok" | "err"; }
+
+/* ---------------- Import Siswa Types ---------------- */
+type StudentImportStatus = "ready" | "imported" | "already_registered" | "duplicate_in_file" | "needs_check" | "invalid";
+interface StudentImportRowResult {
+  sheet: string; row: number; name: string; email: string; nisn: string; nis?: string;
+  class_name: string; class_id?: number;
+  stored_name?: string; stored_email?: string; stored_class_name?: string; stored_class_id?: number;
+  status: StudentImportStatus; reason: string;
+}
+interface ImportSummary {
+  total: number; ready: number; imported: number; already_registered: number;
+  duplicate_in_file: number; needs_check: number; invalid: number; duplicates_skipped: number;
+}
+interface CreatedImportedStudent {
+  id: string; name: string; email: string; nis: string; nisn: string;
+  class_id: number | null; class_name: string; status: string;
+}
+interface ImportResponse {
+  message: string; mode: string; scope: string; summary: ImportSummary;
+  rows: StudentImportRowResult[]; created_students: CreatedImportedStudent[];
+  failed_rows: { sheet: string; row: number; error: string }[];
+}
+
 interface UserFormState {
   name: string; email: string; password: string; role: Role; status: Status;
   nis: string; nisn: string; nip: string; jurusanId: string; kelas: string;
+  /** ID lokal SchoolClass — diisi otomatis saat tambah siswa dari kelas terpilih (filter berbasis class_id). */
+  classId?: string;
+  /** class_id backend numerik dari kelas terpilih, bila sudah terhubung ke backend. */
+  backendClassId?: number;
 }
 
 /* ---------------- Konstanta ---------------- */
@@ -171,6 +203,8 @@ const ICONS: Record<string, ReactNode> = {
   book: <><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" /><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></>,
   activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
   search: <><circle cx="11" cy="11" r="7.5" /><line x1="21" y1="21" x2="16.5" y2="16.5" /></>,
+  school: <><path d="M5 3 1 7.5v10l4 3.5 4-3.5v-10Z" /><path d="m9 22.5-4-3.5" /><path d="M12 3v18" /><path d="m19 22.5-4-3.5" /><path d="M19 7.5v10l4 3.5 4-3.5v-10Z" /></>,
+  userCheck: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="m22 15-5 5" /><path d="m18 12 3 3" /></>,
   pencil: <path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />,
   trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></>,
   x: <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>,
@@ -182,6 +216,9 @@ const ICONS: Record<string, ReactNode> = {
   arrowRight: <><line x1="4" y1="12" x2="19" y2="12" /><polyline points="13 6 19 12 13 18" /></>,
   key: <><path d="m21 2-2 2" /><path d="m15.5 7.5 3 3L22 7l-3-3z" /><path d="m15.5 7.5-6.09 6.09a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78Z" /></>,
   info: <><circle cx="12" cy="12" r="9.5" /><line x1="12" y1="16" x2="12" y2="11" /><line x1="12" y1="8" x2="12.01" y2="8" /></>,
+  upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>,
+  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
+  file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>,
 };
 function Icon({ name, size = 18, className }: { name: string; size?: number; className?: string }) {
   return (
@@ -942,7 +979,7 @@ const CSS = `
 #cc-root .cc-major-tools{display:flex;align-items:center;gap:12px;width:min(100%,520px)}
 #cc-root .cc-major-tools .cc-input{min-width:0;flex:1}
 #cc-root .cc-major-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
-#cc-root .cc-major-card{display:flex;flex-direction:column;min-width:0;min-height:184px;padding:18px;background:#ffffff;border:1px solid #25234A;border-radius:15px;box-shadow:0 4px 16px rgba(4, 9, 16, .035);transition:transform .16s,border-color .16s,box-shadow .16s}
+#cc-root .cc-major-card{display:flex;flex-direction:column;min-width:0;min-height:184px;padding:18px;background:#0F0920;border:1px solid #25234A;border-radius:15px;box-shadow:0 4px 16px rgba(4, 9, 16, .035);transition:transform .16s,border-color .16s,box-shadow .16s}
 #cc-root .cc-major-card:hover{transform:translateY(-2px);border-color:#25234A;box-shadow:0 10px 24px rgba(4, 9, 16, .08)}
 #cc-root .cc-major-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #cc-root .cc-major-card h4{margin:8px 0 5px;color:#FFFFFF;font-size:15px;font-weight:750;letter-spacing:-.02em;line-height:1.35}
@@ -1012,6 +1049,155 @@ const CSS = `
 #cc-root .cc-twrap th{border-color:#25234A!important}
 #cc-root .cc-modal-head,#cc-root .cc-modal-foot{background:#0F0920!important}
 
+/* --- Kelas & Siswa premium (scoped, palet Dark Ice Blue) --- */
+@keyframes cc-ks-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#cc-root .cc-ks-page{display:flex;flex-direction:column;gap:18px;min-width:0}
+#cc-root .cc-ks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#cc-root .cc-ks-desc{color:#9FADEB;font-size:13.5px;line-height:1.55;max-width:640px}
+#cc-root .cc-ks-year{display:inline-flex;align-items:center;background:#25234A;border:1px solid #25234A;color:#A7D8FF;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:600;letter-spacing:.02em}
+
+#cc-root .cc-ks-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#cc-root .cc-ks-stat{display:flex;align-items:center;gap:14px;min-width:0;background:#0F0920;border:1px solid #25234A;border-radius:16px;padding:18px;box-shadow:0 10px 24px rgba(4,9,16,.35);transition:transform .16s ease,border-color .16s ease}
+#cc-root .cc-ks-stat:hover{transform:translateY(-2px);border-color:rgba(167,216,255,.45)}
+#cc-root .cc-ks-stat-icon{flex:none;width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#25234A;color:#A7D8FF}
+#cc-root .cc-ks-stat-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+#cc-root .cc-ks-stat-label{font-size:12px;font-weight:600;color:#9FADEB;letter-spacing:.02em}
+#cc-root .cc-ks-stat-value{font-size:26px;line-height:1.1;font-weight:800;color:#FFFFFF;letter-spacing:-.02em}
+
+#cc-root .cc-ks-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
+#cc-root .cc-ks-panel{background:#0F0920;border:1px solid #25234A;border-radius:16px;box-shadow:0 10px 24px rgba(4,9,16,.35);overflow:hidden;min-width:0;animation:cc-ks-in .3s ease both}
+#cc-root .cc-ks-grid .cc-ks-panel:nth-child(2){animation-delay:.06s}
+#cc-root .cc-ks-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid #25234A}
+#cc-root .cc-ks-panel-title{font-size:15px;font-weight:700;color:#FFFFFF;letter-spacing:-.01em}
+#cc-root .cc-ks-panel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#cc-root .cc-ks-panel-count{display:inline-flex;align-items:center;background:#25234A;border:1px solid #25234A;color:#A7D8FF;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+#cc-root .cc-ks-panel-filter-hint{color:#9FADEB;font-weight:500}
+
+#cc-root .cc-ks-btn-primary{display:inline-flex;align-items:center;gap:7px;background:#A7D8FF;border:1px solid #A7D8FF;color:#040910;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;line-height:1;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;box-shadow:0 6px 16px rgba(167,216,255,.18)}
+#cc-root .cc-ks-btn-primary svg{flex:none}
+#cc-root .cc-ks-btn-primary:hover{background:#FFFFFF;border-color:#FFFFFF;transform:translateY(-1px);box-shadow:0 10px 22px rgba(167,216,255,.28)}
+#cc-root .cc-ks-btn-primary:active{transform:translateY(0) scale(.98)}
+#cc-root .cc-ks-btn-primary:focus-visible{outline:2px solid #A7D8FF;outline-offset:2px}
+
+#cc-root .cc-ks-class-list{display:flex;flex-direction:column;gap:8px;padding:14px}
+#cc-root .cc-ks-class-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:rgba(37,35,74,.35);border:1px solid #25234A;border-radius:12px;padding:12px 14px;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+#cc-root .cc-ks-class-item:hover{transform:translateY(-1px);border-color:#9FADEB;background:#25234A}
+#cc-root .cc-ks-class-item:active{transform:scale(.99)}
+#cc-root .cc-ks-class-item.active{background:#A7D8FF;border-color:#A7D8FF;box-shadow:0 8px 18px rgba(167,216,255,.22)}
+#cc-root .cc-ks-class-info{min-width:0}
+#cc-root .cc-ks-class-name{display:block;font-size:13.5px;font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-root .cc-ks-class-desc{display:block;margin-top:2px;font-size:11.5px;color:#9FADEB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-root .cc-ks-class-item.active .cc-ks-class-name{color:#040910}
+#cc-root .cc-ks-class-item.active .cc-ks-class-desc{color:#25234A}
+#cc-root .cc-ks-class-count{flex:none;min-width:32px;text-align:center;background:#25234A;color:#A7D8FF;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700}
+#cc-root .cc-ks-class-item.active .cc-ks-class-count{background:#040910;color:#A7D8FF}
+
+#cc-root .cc-ks-toolbar{padding:14px 18px 0}
+#cc-root .cc-ks-search{position:relative}
+#cc-root .cc-ks-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9FADEB;pointer-events:none}
+#cc-root .cc-ks-input{width:100%;background:#25234A;border:1px solid #25234A;color:#FFFFFF;border-radius:11px;padding:10px 12px 10px 38px;font-size:13.5px;transition:border-color .15s ease,box-shadow .15s ease}
+#cc-root .cc-ks-input::placeholder{color:#9FADEB}
+#cc-root .cc-ks-input:focus{border-color:#A7D8FF;box-shadow:0 0 0 3px rgba(167,216,255,.22);outline:none}
+
+#cc-root .cc-ks-table-wrap{overflow-x:auto;padding:14px 18px 18px}
+#cc-root .cc-ks-table{width:100%;min-width:600px;border-collapse:collapse}
+#cc-root .cc-ks-table th{text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#9FADEB;padding:10px 12px;border-bottom:1px solid #25234A;white-space:nowrap}
+#cc-root .cc-ks-table td{padding:12px;font-size:13.5px;color:#FFFFFF;border-bottom:1px solid rgba(37,35,74,.7);vertical-align:middle}
+#cc-root .cc-ks-table tbody tr{transition:background .14s ease}
+#cc-root .cc-ks-table tbody tr:hover{background:rgba(37,35,74,.35)}
+#cc-root .cc-ks-cell-user{display:flex;align-items:center;gap:11px;min-width:0}
+#cc-root .cc-ks-u{min-width:0}
+#cc-root .cc-ks-u b{display:block;font-size:13.5px;font-weight:600;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+#cc-root .cc-ks-u span{display:block;font-size:12px;color:#9FADEB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;margin-top:1px}
+#cc-root .cc-ks-nis{font-size:12px;color:#A7D8FF}
+#cc-root .cc-ks-status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #25234A;background:#25234A;color:#9FADEB;white-space:nowrap}
+#cc-root .cc-ks-status i{width:7px;height:7px;border-radius:50%;background:#9FADEB;flex:none}
+#cc-root .cc-ks-status.ok{color:#A7D8FF}
+#cc-root .cc-ks-status.ok i{background:#A7D8FF;box-shadow:0 0 0 3px rgba(167,216,255,.18)}
+#cc-root .cc-ks-td-actions{text-align:right;white-space:nowrap}
+#cc-root .cc-ks-iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;border:1px solid #25234A;background:#25234A;color:#A7D8FF;margin-left:6px;transition:background .14s ease,color .14s ease,transform .14s ease}
+#cc-root .cc-ks-iconbtn:hover{background:#A7D8FF;color:#040910;transform:translateY(-1px)}
+#cc-root .cc-ks-iconbtn:active{transform:scale(.96)}
+#cc-root .cc-ks-iconbtn.danger{color:#9FADEB}
+#cc-root .cc-ks-iconbtn.danger:hover{background:#9FADEB;color:#040910}
+#cc-root .cc-ks-table-wrap .cc-empty{border:1px dashed #25234A;border-radius:12px;background:rgba(4,9,16,.35);padding:26px 14px}
+#cc-root .cc-ks-table-wrap .cc-empty b{color:#FFFFFF}
+#cc-root .cc-ks-table-wrap .cc-empty p{color:#9FADEB}
+
+/* Tombol sekunder (Import Excel) — palet sama, tanpa warna tambahan */
+#cc-root .cc-ks-btn-secondary{display:inline-flex;align-items:center;gap:7px;background:#25234A;border:1px solid #25234A;color:#A7D8FF;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;line-height:1;transition:transform .15s ease,background .15s ease,color .15s ease,border-color .15s ease}
+#cc-root .cc-ks-btn-secondary svg{flex:none}
+#cc-root .cc-ks-btn-secondary:hover{background:#0F0920;color:#FFFFFF;border-color:#9FADEB;transform:translateY(-1px)}
+#cc-root .cc-ks-btn-secondary:active{transform:translateY(0) scale(.98)}
+#cc-root .cc-ks-btn-secondary:focus-visible{outline:2px solid #A7D8FF;outline-offset:2px}
+
+/* Modal Import Excel Siswa */
+#cc-root .cc-ks-imp-info{background:#040910;border:1px solid #25234A;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+#cc-root .cc-ks-imp-info p{font-size:12.5px;line-height:1.55;color:#9FADEB}
+#cc-root .cc-ks-imp-info p+p{margin-top:6px}
+#cc-root .cc-ks-imp-info strong{color:#FFFFFF}
+#cc-root .cc-ks-imp-drop{display:flex;align-items:center;gap:14px;background:#25234A;border:1.5px dashed #9FADEB;border-radius:14px;padding:16px 18px;color:#A7D8FF}
+#cc-root .cc-ks-imp-drop-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+#cc-root .cc-ks-imp-drop-text b{font-size:13.5px;font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-root .cc-ks-imp-drop-text span{font-size:12px;color:#9FADEB}
+#cc-root .cc-ks-imp-error{background:#25234A;border:1px solid #9FADEB;color:#FFFFFF;border-radius:10px;padding:10px 14px;font-size:13px;margin-top:12px}
+#cc-root .cc-ks-imp-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#cc-root .cc-ks-imp-chip{display:inline-flex;align-items:center;gap:6px;background:#25234A;border:1px solid #25234A;color:#9FADEB;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600}
+#cc-root .cc-ks-imp-chip b{color:#FFFFFF;font-weight:800}
+#cc-root .cc-ks-imp-chip.ok{background:#A7D8FF;border-color:#A7D8FF;color:#040910}
+#cc-root .cc-ks-imp-chip.ok b{color:#040910}
+#cc-root .cc-ks-imp-chip.warn{border-color:#9FADEB;color:#FFFFFF}
+#cc-root .cc-ks-imp-chip.bad{color:#9FADEB}
+#cc-root .cc-ks-imp-message{font-size:12.5px;color:#9FADEB;line-height:1.55;margin-top:10px}
+#cc-root .cc-ks-imp-desc{font-size:13px;color:#9FADEB;margin-top:14px}
+#cc-root .cc-ks-imp-group{margin-top:18px}
+#cc-root .cc-ks-imp-group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+#cc-root .cc-ks-imp-group-head h4{font-size:13.5px;font-weight:700;color:#FFFFFF}
+#cc-root .cc-ks-imp-group-head p{font-size:12px;color:#9FADEB;line-height:1.5;margin-top:2px;max-width:560px}
+#cc-root .cc-ks-imp-rows{display:flex;flex-direction:column;gap:8px}
+#cc-root .cc-ks-imp-row{background:#0F0920;border:1px solid #25234A;border-radius:12px;padding:12px 14px}
+#cc-root .cc-ks-imp-row-main{display:flex;align-items:flex-start;gap:12px}
+#cc-root .cc-ks-imp-rownum{flex:none;font-size:11px;font-weight:700;color:#A7D8FF;background:#25234A;border-radius:999px;padding:4px 9px;margin-top:2px}
+#cc-root .cc-ks-imp-row-id{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+#cc-root .cc-ks-imp-row-id b{font-size:13.5px;font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-root .cc-ks-imp-row-id span{font-size:12px;color:#9FADEB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-root .cc-ks-imp-badge{flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:5px 10px;border:1px solid #25234A;background:#25234A;color:#9FADEB;white-space:nowrap}
+#cc-root .cc-ks-imp-badge.is-ready,#cc-root .cc-ks-imp-badge.is-imported{background:#A7D8FF;border-color:#A7D8FF;color:#040910}
+#cc-root .cc-ks-imp-badge.is-already_registered{background:#25234A;border-color:#9FADEB;color:#A7D8FF}
+#cc-root .cc-ks-imp-badge.is-duplicate_in_file{background:#9FADEB;border-color:#9FADEB;color:#040910}
+#cc-root .cc-ks-imp-badge.is-needs_check{background:#FFFFFF;border-color:#FFFFFF;color:#040910}
+#cc-root .cc-ks-imp-badge.is-invalid{background:#040910;border-color:#25234A;color:#9FADEB}
+#cc-root .cc-ks-imp-reason{font-size:12.5px;line-height:1.55;color:#FFFFFF;margin-top:8px}
+#cc-root .cc-ks-imp-meta{font-size:12px;line-height:1.55;color:#9FADEB;margin-top:4px}
+#cc-root .cc-ks-imp-meta strong{color:#A7D8FF}
+
+@media(max-width:1100px){
+  #cc-root .cc-ks-grid{grid-template-columns:1fr}
+  #cc-root .cc-ks-class-list{flex-direction:row;flex-wrap:wrap}
+  #cc-root .cc-ks-class-item{flex:1 1 200px}
+}
+@media(max-width:640px){
+  #cc-root .cc-ks-stats{grid-template-columns:1fr}
+  #cc-root .cc-ks-stat{padding:15px}
+  #cc-root .cc-ks-class-list{flex-direction:column}
+  #cc-root .cc-ks-class-item{flex:none}
+  #cc-root .cc-ks-panel-head{padding:14px}
+  #cc-root .cc-ks-panel-actions{width:100%}
+  #cc-root .cc-ks-btn-primary{flex:1;justify-content:center}
+  #cc-root .cc-ks-btn-secondary{flex:1;justify-content:center}
+  #cc-root .cc-ks-imp-drop{flex-wrap:wrap}
+  #cc-root .cc-ks-toolbar{padding:12px 14px 0}
+  #cc-root .cc-ks-table-wrap{padding:12px 14px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+  #cc-root .cc-ks-page *,#cc-root .cc-ks-page *::before,#cc-root .cc-ks-page *::after{animation:none!important;transition:none!important}
+}
+
+/* --- Chrome Admin bersama: perapian sidebar/topbar (tanpa mengubah menu) --- */
+#cc-root .cc-side{border-right:1px solid #25234A}
+#cc-root .cc-nav-item{border:1px solid transparent;border-radius:11px}
+#cc-root .cc-nav-item:hover{border-color:#25234A}
+#cc-root .cc-topbar{border-bottom:1px solid #25234A}
 `;
 
 /* ---------------- Komponen kecil ---------------- */
@@ -1093,9 +1279,11 @@ function ActivityRow({ a }: { a: Activity }) {
 }
 
 /* ---------------- Modal akun (tambah/edit semua peran) ---------------- */
-function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
+function AccountModal({ open, initial, lockRole, majors, presetClass, onClose, onSave }:
   {
     open: boolean; initial: User | null; lockRole?: Role; majors: Major[];
+    /** Kelas terpilih dari halaman — hanya dipakai saat menambah akun baru (bukan edit). */
+    presetClass?: SchoolClass | null;
     onClose: () => void; onSave: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
   }) {
   const [f, setF] = useState<UserFormState>({ name: "", email: "", password: "", role: "siswa", status: "aktif", nis: "", nisn: "", nip: "", jurusanId: "", kelas: "" });
@@ -1114,7 +1302,16 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
       });
     } else {
       setInitId(null);
-      setF({ name: "", email: "", password: genPass(), role: lockRole ?? "siswa", status: "aktif", nis: "", nisn: "", nip: "", jurusanId: majors[0]?.id ?? "", kelas: "" });
+      /* Tambah siswa dari kelas terpilih: kelas & jurusan (relasi majorId kelas) terisi otomatis.
+         Jika kelas tidak memiliki jurusan yang valid, jurusan dibiarkan kosong untuk dipilih manual. */
+      const presetMajorId = presetClass && majors.some(m => m.id === presetClass.majorId) ? presetClass.majorId : "";
+      setF({
+        name: "", email: "", password: genPass(), role: lockRole ?? "siswa", status: "aktif", nis: "", nisn: "", nip: "",
+        jurusanId: presetClass ? presetMajorId : (majors[0]?.id ?? ""),
+        kelas: presetClass?.name ?? "",
+        classId: presetClass?.id,
+        backendClassId: presetClass?.backendId,
+      });
     }
     setErrs({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1122,18 +1319,33 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
 
   const set = <K extends keyof UserFormState>(k: K, v: UserFormState[K]) => setF(p => ({ ...p, [k]: v }));
 
+  /* Preset hanya berlaku saat menambah (bukan edit): kelas terkunci, jurusan terkunci bila relasi valid. */
+  const lockedClass = !initial ? (presetClass ?? null) : null;
+  const presetMajor = lockedClass ? majors.find(m => m.id === lockedClass.majorId) : undefined;
+  const majorLocked = !!presetMajor;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    /* Nilai efektif: kelas & jurusan preset selalu diambil dari kelas terpilih, bukan state lama. */
+    const effective: UserFormState = lockedClass
+      ? {
+          ...f,
+          kelas: lockedClass.name,
+          classId: lockedClass.id,
+          backendClassId: lockedClass.backendId,
+          jurusanId: presetMajor ? presetMajor.id : f.jurusanId,
+        }
+      : f;
     const er: Record<string, string> = {};
-    if (f.name.trim().length < 3) er.name = "Nama minimal 3 karakter.";
-    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) er.email = "Format email tidak valid.";
-    if ((!initId || f.password) && f.password.length < 6) er.password = "Minimal 6 karakter.";
-    if (f.role === "siswa" && !f.jurusanId) er.jurusanId = "Pilih jurusan.";
-    if (f.role === "siswa" && !initId && !f.nisn.trim()) er.nisn = "NISN wajib diisi untuk siswa.";
+    if (effective.name.trim().length < 3) er.name = "Nama minimal 3 karakter.";
+    if (!/^\S+@\S+\.\S+$/.test(effective.email.trim())) er.email = "Format email tidak valid.";
+    if ((!initId || effective.password) && effective.password.length < 6) er.password = "Minimal 6 karakter.";
+    if (effective.role === "siswa" && !effective.jurusanId) er.jurusanId = "Pilih jurusan.";
+    if (effective.role === "siswa" && !initId && !effective.nisn.trim()) er.nisn = "NISN wajib diisi untuk siswa.";
     if (Object.keys(er).length) { setErrs(er); return; }
     setSaving(true);
     try {
-      const res = await onSave(f, initId);
+      const res = await onSave(effective, initId);
       if (res) setErrs(/nisn/i.test(res) ? { nisn: res } : { email: res }); else onClose();
     } finally {
       setSaving(false);
@@ -1202,15 +1414,31 @@ function AccountModal({ open, initial, lockRole, majors, onClose, onSave }:
               <>
                 <div className="cc-field">
                   <label className="cc-label">Jurusan</label>
-                  <select className={`cc-select${errs.jurusanId ? " bad" : ""}`} value={f.jurusanId} onChange={e => set("jurusanId", e.target.value)}>
-                    {majors.length === 0 && <option value="">Belum ada jurusan</option>}
-                    {majors.map(m => <option key={m.id} value={m.id}>{m.code} — {m.name}</option>)}
-                  </select>
-                  {errs.jurusanId && <p className="cc-ferr">{errs.jurusanId}</p>}
+                  {majorLocked && presetMajor ? (
+                    <>
+                      <div className="cc-input" style={{ cursor: "not-allowed" }}>{presetMajor.code} — {presetMajor.name}</div>
+                      <p className="cc-subnote"><Icon name="lock" size={13} /> Jurusan mengikuti kelas yang dipilih (otomatis).</p>
+                    </>
+                  ) : (
+                    <>
+                      <select className={`cc-select${errs.jurusanId ? " bad" : ""}`} value={f.jurusanId} onChange={e => set("jurusanId", e.target.value)}>
+                        {majors.length === 0 && <option value="">Belum ada jurusan</option>}
+                        {majors.map(m => <option key={m.id} value={m.id}>{m.code} — {m.name}</option>)}
+                      </select>
+                      {errs.jurusanId && <p className="cc-ferr">{errs.jurusanId}</p>}
+                    </>
+                  )}
                 </div>
                 <div className="cc-field">
                   <label className="cc-label">Kelas</label>
-                  <input className="cc-input" value={f.kelas} onChange={e => set("kelas", e.target.value)} placeholder="cth. XI RPL 1" />
+                  {lockedClass ? (
+                    <>
+                      <div className="cc-input" style={{ cursor: "not-allowed" }}>{lockedClass.name}</div>
+                      <p className="cc-subnote"><Icon name="lock" size={13} /> Kelas terisi otomatis dari daftar kelas yang dipilih.</p>
+                    </>
+                  ) : (
+                    <input className="cc-input" value={f.kelas} onChange={e => set("kelas", e.target.value)} placeholder="cth. XI RPL 1" />
+                  )}
                 </div>
               </>
             )}
@@ -1620,71 +1848,484 @@ function PageAccounts({ users, majors, currentUserId, onSave, onDelete }:
   );
 }
 
-/* ---------------- Halaman: Kelas & Siswa ---------------- */
-function PageMajors({ classes, majors, users, onSaveUser, onDeleteUser }: {
+/* ---------------- Modal: Import Excel Siswa (preview + safe import) ---------------- */
+const IMPORT_GROUP_META: Record<string, { title: string; desc: string; badge: string }> = {
+  ready: { title: "Siap Diimport", desc: "Siswa baru yang valid dan akan dibuatkan akun.", badge: "Siap" },
+  imported: { title: "Berhasil Diimport", desc: "Siswa baru yang berhasil dibuatkan akun.", badge: "Terimport" },
+  already_registered: { title: "Sudah Terdaftar", desc: "NISN/email sudah ada di sistem. Akun lama tidak dibuat ulang atau diubah.", badge: "Sudah Terdaftar" },
+  duplicate_in_file: { title: "Duplikat di File", desc: "NISN/email muncul lebih dari satu kali pada file yang sama.", badge: "Duplikat" },
+  needs_check: { title: "Perlu Pemeriksaan", desc: "NISN sudah terdaftar dengan data berbeda. Siswa tidak dipindahkan dan data lama tidak ditimpa.", badge: "Perlu Pemeriksaan" },
+  invalid: { title: "Tidak Valid", desc: "Data tidak lengkap atau kelas belum terdaftar.", badge: "Tidak Valid" },
+};
+
+function StudentImportModal({ open, classes, majors, onClose, onImported }: {
+  open: boolean; classes: SchoolClass[]; majors: Major[];
+  onClose: () => void; onImported: (created: CreatedImportedStudent[]) => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<ImportResponse | null>(null);
+  const [result, setResult] = useState<ImportResponse | null>(null);
+  const [busy, setBusy] = useState<"preview" | "import" | "template" | null>(null);
+  const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFile(null); setPreview(null); setResult(null); setBusy(null); setError("");
+    if (fileRef.current) fileRef.current.value = "";
+  }, [open]);
+
+  const handleClose = () => { if (!busy) onClose(); };
+
+  const pickFile = (f: File | null) => {
+    setError(""); setPreview(null); setResult(null);
+    if (!f) { setFile(null); return; }
+    if (!/\.xlsx$/i.test(f.name)) { setError("File harus berformat .xlsx. Unduh template untuk format yang benar."); setFile(null); return; }
+    setFile(f);
+  };
+
+  const buildFormData = (mode: "preview" | "import") => {
+    const fd = new FormData();
+    if (file) fd.append("file", file);
+    fd.append("mode", mode);
+    fd.append("scope", "siswa");
+    return fd;
+  };
+
+  const runPreview = async () => {
+    if (!file || busy) return;
+    setBusy("preview"); setError("");
+    try {
+      const res = await adminImportAPI("/admin/import", buildFormData("preview"));
+      setPreview(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memeriksa file Excel.");
+    } finally { setBusy(null); }
+  };
+
+  const runImport = async () => {
+    if (!file || busy) return;
+    setBusy("import"); setError("");
+    try {
+      const res = await adminImportAPI("/admin/import", buildFormData("import"));
+      setResult(res);
+      onImported(res.created_students || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Import gagal. Periksa kembali file Anda.");
+    } finally { setBusy(null); }
+  };
+
+  const downloadTemplate = async () => {
+    if (busy) return;
+    setBusy("template"); setError("");
+    try {
+      let token = localStorage.getItem(ADMIN_BACKEND_SESSION_KEY);
+      if (!token && localStorage.getItem("cittclass_demo_role") === "admin") {
+        token = localStorage.getItem(BACKEND_SESSION_KEY);
+      }
+      if (!token) throw new Error("Sesi backend admin tidak ditemukan. Keluar lalu masuk kembali sebagai admin.");
+      const resp = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/admin/import/template`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) throw new Error(`Gagal mengunduh template (HTTP ${resp.status}).`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "template-import-siswa.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengunduh template Excel.");
+    } finally { setBusy(null); }
+  };
+
+  const majorNameFor = (backendId?: number, className?: string) => {
+    const sc = (backendId != null ? classes.find(c => c.backendId === backendId) : undefined)
+      || classes.find(c => c.name.trim().toLowerCase() === (className ?? "").trim().toLowerCase());
+    return sc ? majors.find(m => m.id === sc.majorId)?.name : undefined;
+  };
+
+  const renderRows = (rows: StudentImportRowResult[]) => (
+    <div className="cc-ks-imp-rows">
+      {rows.map((r, i) => {
+        const meta = IMPORT_GROUP_META[r.status] ?? IMPORT_GROUP_META.invalid;
+        const storedMajor = majorNameFor(r.stored_class_id, r.stored_class_name);
+        const excelMajor = majorNameFor(r.class_id, r.class_name);
+        return (
+          <div className="cc-ks-imp-row" key={`${r.sheet}-${r.row}-${i}`}>
+            <div className="cc-ks-imp-row-main">
+              <span className="cc-ks-imp-rownum mono">Baris {r.row}</span>
+              <div className="cc-ks-imp-row-id">
+                <b>{r.name || "—"}</b>
+                <span>{r.nisn ? `NISN ${r.nisn}` : "NISN —"}{r.nis ? ` · NIS ${r.nis}` : ""}</span>
+                <span>{r.email || "Email —"}</span>
+              </div>
+              <span className={`cc-ks-imp-badge is-${r.status}`}>{meta.badge}</span>
+            </div>
+            <p className="cc-ks-imp-reason">{r.reason}</p>
+            <p className="cc-ks-imp-meta">
+              Kelas Excel: <strong>{r.class_name || "—"}</strong>{excelMajor ? ` · ${excelMajor}` : ""}
+              {r.status === "needs_check" && (
+                <> · Kelas tersimpan: <strong>{r.stored_class_name || "—"}</strong>{storedMajor ? ` · ${storedMajor}` : ""}{r.stored_name ? ` · ${r.stored_name}` : ""}</>
+              )}
+              {r.status === "already_registered" && r.stored_name && r.stored_name !== r.name && (
+                <> · Tersimpan sebagai <strong>{r.stored_name}</strong></>
+              )}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderGroups = (data: ImportResponse, phase: "preview" | "result") => {
+    const order = phase === "preview"
+      ? ["ready", "already_registered", "duplicate_in_file", "needs_check", "invalid"]
+      : ["imported", "already_registered", "duplicate_in_file", "needs_check", "invalid"];
+    return order.map(status => {
+      const rows = (data.rows || []).filter(r => r.status === status);
+      if (!rows.length) return null;
+      const meta = IMPORT_GROUP_META[status];
+      return (
+        <section className="cc-ks-imp-group" key={status} aria-label={meta.title}>
+          <div className="cc-ks-imp-group-head">
+            <div>
+              <h4>{meta.title}</h4>
+              <p>{meta.desc}</p>
+            </div>
+            <span className="cc-ks-panel-count">{rows.length}</span>
+          </div>
+          {renderRows(rows)}
+        </section>
+      );
+    });
+  };
+
+  const summaryChips = (s?: ImportSummary, phase?: "preview" | "result") => s ? (
+    <div className="cc-ks-imp-summary" aria-label="Ringkasan import">
+      <span className="cc-ks-imp-chip">Total <b>{s.total}</b></span>
+      {phase === "preview"
+        ? <span className="cc-ks-imp-chip ok">Siap <b>{s.ready}</b></span>
+        : <span className="cc-ks-imp-chip ok">Diimport <b>{s.imported}</b></span>}
+      <span className="cc-ks-imp-chip">Sudah Terdaftar <b>{s.already_registered}</b></span>
+      <span className="cc-ks-imp-chip">Duplikat <b>{s.duplicate_in_file}</b></span>
+      <span className="cc-ks-imp-chip warn">Perlu Pemeriksaan <b>{s.needs_check}</b></span>
+      <span className="cc-ks-imp-chip bad">Tidak Valid <b>{s.invalid}</b></span>
+    </div>
+  ) : null;
+
+  const active = result ?? preview;
+  const activePhase: "preview" | "result" = result ? "result" : "preview";
+
+  return (
+    <Modal open={open} onClose={handleClose} width={760}
+      title="Import Excel Siswa"
+      sub="Unggah file, periksa hasil validasinya, lalu konfirmasi import. Siswa baru yang valid saja yang dibuatkan akun.">
+      <div className="cc-modal-body">
+        <div className="cc-ks-imp-info">
+          <p><strong>Format kolom:</strong> Nama, Email, Password, NISN, NIS, Tempat Lahir, Tanggal Lahir, Jenis Kelamin, Kelas.</p>
+          <p>NISN adalah identitas utama siswa dan wajib diisi. Kelas harus sudah terdaftar di Daftar Kelas. Password boleh kosong (otomatis <span className="mono">siswa123</span>). NISN/email yang sudah terdaftar, duplikat di file, dan data tidak valid akan dilewati — akun lama tidak diubah.</p>
+        </div>
+
+        <div className="cc-ks-imp-drop">
+          <Icon name="file" size={26} />
+          <div className="cc-ks-imp-drop-text">
+            <b>{file ? file.name : "Belum ada file dipilih"}</b>
+            <span>{file ? `${(file.size / 1024).toFixed(1)} KB · .xlsx` : "Pilih file .xlsx sesuai template."}</span>
+          </div>
+          <button type="button" className="cc-btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+            <Icon name="upload" size={15} /> Pilih File
+          </button>
+          <input ref={fileRef} type="file" accept=".xlsx" hidden
+            onChange={e => { pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+        </div>
+
+        {error && <p className="cc-ks-imp-error" role="alert">{error}</p>}
+
+        {active && (
+          <>
+            {summaryChips(active.summary, activePhase)}
+            {active.message && <p className="cc-ks-imp-message">{active.message}</p>}
+            {(active.rows || []).length === 0
+              ? <p className="cc-ks-imp-desc">Tidak ada data siswa pada file yang diunggah.</p>
+              : renderGroups(active, activePhase)}
+          </>
+        )}
+      </div>
+      <div className="cc-modal-foot">
+        <button type="button" className="cc-btn" onClick={downloadTemplate} disabled={!!busy}>
+          <Icon name="download" size={15} />{busy === "template" ? "Mengunduh…" : "Download Template"}
+        </button>
+        <span className="cc-spacer" />
+        {!result && (
+          <>
+            <button type="button" className="cc-btn" onClick={handleClose} disabled={!!busy}>Batal</button>
+            {!preview ? (
+              <button type="button" className="cc-btn cc-btn-primary" onClick={runPreview} disabled={!file || !!busy}>
+                <Icon name="check" size={15} />{busy === "preview" ? "Memeriksa…" : "Periksa File"}
+              </button>
+            ) : (
+              <button type="button" className="cc-btn cc-btn-primary" onClick={runImport}
+                disabled={!file || !!busy || (preview.summary?.ready ?? 0) === 0}>
+                <Icon name="upload" size={15} />{busy === "import" ? "Mengimport…" : `Import ${(preview.summary?.ready ?? 0)} Siswa Baru`}
+              </button>
+            )}
+          </>
+        )}
+        {result && (
+          <button type="button" className="cc-btn cc-btn-primary" onClick={handleClose} disabled={!!busy}>
+            <Icon name="check" size={15} />Selesai
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------------- Halaman: Kelas & Siswa (Premium Redesign) ---------------- */
+function PageMajors({ classes, majors, users, onSaveUser, onDeleteUser, onImportedStudents }: {
   classes: SchoolClass[]; majors: Major[]; users: User[];
   onSaveUser: (f: UserFormState, editingId: string | null) => string | null | Promise<string | null>;
   onDeleteUser: (id: string) => void;
+  onImportedStudents: (created: CreatedImportedStudent[]) => void;
 }) {
   const [selectedClass, setSelectedClass] = useState<string | "all">("all");
   const [studentQuery, setStudentQuery] = useState("");
   const [studentModal, setStudentModal] = useState<{ open: boolean; editing: User | null } | null>(null);
   const [studentToDeactivate, setStudentToDeactivate] = useState<User | null>(null);
-  const students = useMemo(() => users.filter(u => u.role === "siswa"), [users]);
+  const [importOpen, setImportOpen] = useState(false);
+
+  const reduceMotion = useReducedMotion();
+
+  /*
+   * Resolusi kelas siswa berbasis class_id:
+   * 1) backendClassId / classId numerik -> SchoolClass.backendId
+   * 2) classId lokal -> SchoolClass.id
+   * 3) fallback nama kelas (data lama localStorage/seed)
+   */
+  const students = useMemo(() => {
+    const byName = new Map<string, SchoolClass>();
+    const byLocalId = new Map<string, SchoolClass>();
+    const byBackendId = new Map<string, SchoolClass>();
+    classes.forEach(c => {
+      byName.set(c.name.trim().toLowerCase(), c);
+      byLocalId.set(c.id, c);
+      if (c.backendId != null) byBackendId.set(String(c.backendId), c);
+    });
+    const resolveClass = (u: User): SchoolClass | undefined => {
+      if (u.backendClassId != null) {
+        const hit = byBackendId.get(String(u.backendClassId));
+        if (hit) return hit;
+      }
+      if (u.classId) {
+        const hit = byLocalId.get(u.classId) || byBackendId.get(u.classId);
+        if (hit) return hit;
+      }
+      return byName.get((u.kelas ?? "").trim().toLowerCase());
+    };
+    return users
+      .filter(u => u.role === "siswa")
+      .map(u => {
+        const resolved = resolveClass(u);
+        return {
+          ...u,
+          classId: resolved?.id ?? u.classId,
+          backendClassId: u.backendClassId ?? resolved?.backendId,
+          kelas: u.kelas ?? resolved?.name,
+        };
+      });
+  }, [users, classes]);
+
   const selectedClassData = classes.find(c => c.id === selectedClass);
+  const targetClassId = selectedClass === "all" ? null : selectedClass;
+
   const visibleStudents = useMemo(() => students
-    .filter(u => selectedClass === "all" || u.kelas === selectedClassData?.name)
+    .filter(u => targetClassId === null || u.classId === targetClassId)
     .filter(u => {
       const q = studentQuery.trim().toLowerCase();
       return !q || u.name.toLowerCase().includes(q) || (u.nis ?? "").toLowerCase().includes(q);
     })
-    .sort((a, b) => a.name.localeCompare(b.name)), [students, selectedClass, selectedClassData, studentQuery]);
+    .sort((a, b) => a.name.localeCompare(b.name)), [students, targetClassId, studentQuery]);
 
-  return <div>
-    <div className="cc-page-head"><div><p className="cc-page-sub">Pilih kelas untuk menyaring daftar murid secara otomatis.</p></div><button className="cc-btn cc-btn-primary" onClick={() => setStudentModal({ open: true, editing: null })}><Icon name="plus" size={15} />Tambah Siswa</button></div>
-    <div className="cc-class-student-grid">
-      <section className="cc-panel">
-        <div className="cc-panel-head"><h3>Data <em>Kelas</em></h3><span className="cc-spacer" /><span className="cc-count">{classes.length} kelas</span></div>
-        <div className="cc-twrap"><table className="cc-table">
-          <thead><tr><th>KELAS</th><th>JURUSAN</th><th>MURID</th></tr></thead>
-          <tbody>
-            <tr className={`cc-click-row${selectedClass === "all" ? " selected" : ""}`} onClick={() => setSelectedClass("all")}>
-              <td><b>Semua Kelas</b><small>Seluruh rombongan belajar</small></td><td>—</td><td>{students.length}</td>
-            </tr>
-            {classes.map(c => <tr key={c.id} className={`cc-click-row${selectedClass === c.id ? " selected" : ""}`} onClick={() => setSelectedClass(c.id)}>
-              <td><b>{c.name}</b><small>{c.status === "aktif" ? "Aktif" : "Nonaktif"}</small></td>
-              <td>{majors.find(m => m.id === c.majorId)?.code ?? "—"}</td>
-              <td>{students.filter(u => u.kelas === c.name).length}</td>
-            </tr>)}
-          </tbody>
-        </table></div>
-      </section>
+  /* Statistik dari data aktual */
+  const totalKelas = classes.length;
+  const totalSiswa = students.length;
+  const aktifSiswa = students.filter(u => u.status === "aktif").length;
+  const filteredTotal = visibleStudents.length;
+  const academicYear = classes.find(c => c.year?.trim())?.year.trim();
 
-      <section className="cc-panel">
-        <div className="cc-panel-head"><h3>Data <em>Siswa</em></h3><span className="cc-spacer" /><span className="cc-count">{visibleStudents.length} siswa</span></div>
-        <div className="cc-toolbar" style={{ padding: "14px 18px 4px" }}>
-          <div className="cc-search"><Icon name="search" size={15} /><input className="cc-input" placeholder="Cari nama atau NIS siswa…" value={studentQuery} onChange={e => setStudentQuery(e.target.value)} aria-label="Cari siswa" /></div>
-        </div>
-        <p className="cc-count" style={{ padding: "4px 20px 10px" }}>{selectedClassData ? `Menampilkan siswa kelas ${selectedClassData.name}` : "Menampilkan siswa dari seluruh kelas"}</p>
-        <div className="cc-twrap">
-          {visibleStudents.length === 0 ? <EmptyState title="Tidak ada siswa" sub="Belum ada siswa pada kelas ini atau kata kunci tidak cocok." /> : (
-            <table className="cc-table">
-              <thead><tr><th>NAMA SISWA</th><th>NIS</th><th>KELAS</th><th>STATUS</th><th /></tr></thead>
-              <tbody>{visibleStudents.map(u => <tr key={u.id}>
-                <td><div className="cc-cell-user"><Avatar user={u} size={32} /><div className="cc-u"><b>{u.name}</b><span>{u.email}</span></div></div></td>
-                <td><span className="mono" style={{ fontSize: 12 }}>{u.nis ?? "—"}</span></td>
-                <td>{u.kelas ?? "—"}</td>
-                <td><span className={`cc-status ${u.status === "aktif" ? "ok" : "off"}`}><i />{u.status === "aktif" ? "Aktif" : "Nonaktif"}</span></td>
-                <td className="cc-td-actions"><button className="cc-iconbtn green" title="Edit siswa" aria-label={`Edit ${u.name}`} onClick={() => setStudentModal({ open: true, editing: u })}><Icon name="pencil" size={14} /></button><button className="cc-iconbtn danger" title="Nonaktifkan siswa" aria-label={`Nonaktifkan ${u.name}`} onClick={() => setStudentToDeactivate(u)}><Icon name="trash" size={14} /></button></td>
-              </tr>)}</tbody>
-            </table>
-          )}
-        </div>
-      </section>
+  return (
+    <div className="cc-ks-page">
+      {/* Header halaman */}
+      <div className="cc-ks-head">
+        <p className="cc-ks-desc">Kelola data kelas dan peserta didik dalam satu tempat.</p>
+        {academicYear ? <span className="cc-ks-year">Tahun Ajaran {academicYear}</span> : null}
+      </div>
+
+      {/* Statistik */}
+      <div className="cc-ks-stats" role="region" aria-label="Statistik Kelas & Siswa">
+        <motion.div className="cc-ks-stat" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.05 }}>
+          <div className="cc-ks-stat-icon" aria-hidden="true"><Icon name="school" size={22} /></div>
+          <div className="cc-ks-stat-body">
+            <span className="cc-ks-stat-label">Total Kelas</span>
+            <span className="cc-ks-stat-value">{totalKelas}</span>
+          </div>
+        </motion.div>
+        <motion.div className="cc-ks-stat" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.1 }}>
+          <div className="cc-ks-stat-icon" aria-hidden="true"><Icon name="users" size={22} /></div>
+          <div className="cc-ks-stat-body">
+            <span className="cc-ks-stat-label">Total Siswa</span>
+            <span className="cc-ks-stat-value">{totalSiswa}</span>
+          </div>
+        </motion.div>
+        <motion.div className="cc-ks-stat" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.15 }}>
+          <div className="cc-ks-stat-icon" aria-hidden="true"><Icon name="userCheck" size={22} /></div>
+          <div className="cc-ks-stat-body">
+            <span className="cc-ks-stat-label">Siswa Aktif</span>
+            <span className="cc-ks-stat-value">{aktifSiswa}</span>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Grid utama */}
+      <div className="cc-ks-grid">
+        {/* Panel Daftar Kelas */}
+        <section className="cc-ks-panel" aria-labelledby="ks-classes-heading">
+          <div className="cc-ks-panel-head">
+            <h2 id="ks-classes-heading" className="cc-ks-panel-title">Daftar Kelas</h2>
+            <span className="cc-ks-panel-count">{classes.length} kelas</span>
+          </div>
+          <div className="cc-ks-class-list" role="group" aria-label="Pilih kelas untuk memfilter siswa">
+            <button
+              key="all"
+              aria-pressed={selectedClass === "all"}
+              className={`cc-ks-class-item${selectedClass === "all" ? " active" : ""}`}
+              onClick={() => setSelectedClass("all")}
+            >
+              <div className="cc-ks-class-info">
+                <span className="cc-ks-class-name">Semua Kelas</span>
+                <span className="cc-ks-class-desc">Seluruh rombongan belajar</span>
+              </div>
+              <span className="cc-ks-class-count">{students.length}</span>
+            </button>
+            {classes.map(c => {
+              const studentCount = students.filter(u => u.classId === c.id).length;
+              return (
+                <button
+                  key={c.id}
+                  aria-pressed={selectedClass === c.id}
+                  className={`cc-ks-class-item${selectedClass === c.id ? " active" : ""}`}
+                  onClick={() => setSelectedClass(c.id)}
+                >
+                  <div className="cc-ks-class-info">
+                    <span className="cc-ks-class-name">{c.name}</span>
+                    <span className="cc-ks-class-desc">{c.status === "aktif" ? "Aktif" : "Nonaktif"} · {majors.find(m => m.id === c.majorId)?.code ?? "—"}</span>
+                  </div>
+                  <span className="cc-ks-class-count">{studentCount}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Panel Data Siswa */}
+        <section className="cc-ks-panel" aria-labelledby="ks-students-heading">
+          <div className="cc-ks-panel-head">
+            <h2 id="ks-students-heading" className="cc-ks-panel-title">Data Siswa</h2>
+            <div className="cc-ks-panel-actions">
+              <span className="cc-ks-panel-count">
+                {filteredTotal} siswa{targetClassId && selectedClassData ? ` · Kelas ${selectedClassData.name}` : ""}
+                {filteredTotal !== totalSiswa && <span className="cc-ks-panel-filter-hint"> (difilter)</span>}
+              </span>
+              <button type="button" className="cc-ks-btn-secondary" onClick={() => setImportOpen(true)}>
+                <Icon name="upload" size={15} /> Import Excel
+              </button>
+              <button type="button" className="cc-ks-btn-primary" onClick={() => setStudentModal({ open: true, editing: null })}>
+                <Icon name="plus" size={15} /> Tambah Siswa
+              </button>
+            </div>
+          </div>
+          <div className="cc-ks-toolbar">
+            <div className="cc-ks-search">
+              <Icon name="search" size={16} />
+              <input
+                className="cc-ks-input"
+                type="search"
+                placeholder="Cari nama atau NIS siswa…"
+                value={studentQuery}
+                onChange={e => setStudentQuery(e.target.value)}
+                aria-label="Cari siswa"
+              />
+            </div>
+          </div>
+          <div className="cc-ks-table-wrap">
+            {visibleStudents.length === 0 ? (
+              <EmptyState
+                icon={studentQuery.trim() ? "search" : "users"}
+                title={studentQuery.trim()
+                  ? "Hasil pencarian tidak ditemukan"
+                  : targetClassId
+                    ? "Tidak ada siswa pada kelas ini"
+                    : "Belum ada siswa"}
+                sub={studentQuery.trim()
+                  ? `Tidak ada nama atau NIS yang cocok${targetClassId && selectedClassData ? ` pada kelas ${selectedClassData.name}` : ""}.`
+                  : targetClassId
+                    ? "Kelas ini belum memiliki peserta didik."
+                    : "Tambahkan siswa melalui tombol Tambah Siswa."}
+              />
+            ) : (
+              <table className="cc-ks-table">
+                <thead>
+                  <tr>
+                    <th>NAMA SISWA</th>
+                    <th>NIS</th>
+                    <th>KELAS</th>
+                    <th>STATUS</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleStudents.map(u => (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="cc-ks-cell-user">
+                          <Avatar user={u} size={34} />
+                          <div className="cc-ks-u">
+                            <b>{u.name}</b>
+                            <span>{u.email}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className="mono cc-ks-nis">{u.nis ?? "—"}</span></td>
+                      <td>{u.kelas ?? "—"}</td>
+                      <td>
+                        <span className={`cc-ks-status ${u.status === "aktif" ? "ok" : "off"}`}>
+                          <i aria-hidden="true" />{u.status === "aktif" ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </td>
+                      <td className="cc-ks-td-actions">
+                        <button className="cc-ks-iconbtn" title="Edit siswa" aria-label={`Edit ${u.name}`} onClick={() => setStudentModal({ open: true, editing: u })}>
+                          <Icon name="pencil" size={14} />
+                        </button>
+                        <button className="cc-ks-iconbtn danger" title="Nonaktifkan siswa" aria-label={`Nonaktifkan ${u.name}`} onClick={() => setStudentToDeactivate(u)}>
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Modal tetap sama */}
+      <AccountModal open={!!studentModal?.open} initial={studentModal?.editing ?? null} lockRole="siswa" majors={majors} presetClass={studentModal?.editing ? null : selectedClassData ?? null} onClose={() => setStudentModal(null)} onSave={onSaveUser} />
+      <ConfirmModal open={!!studentToDeactivate} title="Nonaktifkan akun siswa?" confirmLabel="Nonaktifkan" onClose={() => setStudentToDeactivate(null)} message={<>Akun siswa <strong>{studentToDeactivate?.name}</strong> akan dinonaktifkan. Riwayat pembelajaran tetap tersimpan.</>} onConfirm={() => { if (studentToDeactivate) onDeleteUser(studentToDeactivate.id); setStudentToDeactivate(null); }} />
+      <StudentImportModal open={importOpen} classes={classes} majors={majors} onClose={() => setImportOpen(false)} onImported={onImportedStudents} />
     </div>
-    <AccountModal open={!!studentModal?.open} initial={studentModal?.editing ?? null} lockRole="siswa" majors={majors} onClose={() => setStudentModal(null)} onSave={onSaveUser} />
-    <ConfirmModal open={!!studentToDeactivate} title="Nonaktifkan akun siswa?" confirmLabel="Nonaktifkan" onClose={() => setStudentToDeactivate(null)} message={<>Akun siswa <strong>{studentToDeactivate?.name}</strong> akan dinonaktifkan. Riwayat pembelajaran tetap tersimpan.</>} onConfirm={() => { if (studentToDeactivate) onDeleteUser(studentToDeactivate.id); setStudentToDeactivate(null); }} />
-  </div>;
+  );
 }
 
 /* ---------------- Halaman: Guru & Mapel ---------------- */
@@ -1748,6 +2389,44 @@ async function adminAPI<T>(path: string, init?: RequestInit): Promise<AdminAPIRe
   return result;
 }
 
+/* Helper khusus import: jangan memaksa Content-Type JSON untuk FormData,
+   dan baca response body meski HTTP 207/400 agar summary/rows terbaca.
+   Endpoint /admin/import mengembalikan body flat (tanpa pembungkus `data`). */
+async function adminImportAPI(path: string, formData: FormData): Promise<ImportResponse & { error?: string }> {
+  let token = localStorage.getItem(ADMIN_BACKEND_SESSION_KEY);
+  if (!token && localStorage.getItem("cittclass_demo_role") === "admin") {
+    token = localStorage.getItem(BACKEND_SESSION_KEY);
+    if (token) localStorage.setItem(ADMIN_BACKEND_SESSION_KEY, token);
+  }
+  if (!token) throw new Error("Sesi backend admin tidak ditemukan. Keluar lalu masuk kembali sebagai admin.");
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const text = await response.text();
+  let result: ImportResponse & { error?: string };
+  try {
+    result = text ? JSON.parse(text) as ImportResponse & { error?: string } : {} as ImportResponse & { error?: string };
+  } catch {
+    throw new Error(`Backend mengirim respons bukan JSON (HTTP ${response.status}).`);
+  }
+  if (response.status === 401) {
+    localStorage.removeItem(ADMIN_BACKEND_SESSION_KEY);
+    if (localStorage.getItem("cittclass_demo_role") === "admin") {
+      localStorage.removeItem(BACKEND_SESSION_KEY);
+      localStorage.removeItem("cittclass_demo_role");
+      localStorage.removeItem("cittclass_demo_name");
+    }
+    window.location.replace("/login");
+    throw new Error("Sesi Admin tidak valid atau sudah kedaluwarsa. Silakan login kembali.");
+  }
+  // Jangan lempar error untuk HTTP 207 (Multi-Status) atau bila body sudah memuat summary —
+  // tetap kembalikan result agar summary/rows hasil DB sebenarnya terbaca.
+  if (!response.ok && response.status !== 207 && !result.summary) throw new Error(result.error || `Permintaan admin gagal (HTTP ${response.status}).`);
+  return result;
+}
+
 async function saveBackendClass(
   classroom: Omit<SchoolClass, "id" | "backendId">,
   users: User[],
@@ -1787,7 +2466,7 @@ async function saveBackendClass(
 
 const BACKEND_ROLE_ID: Record<Role, number> = { admin: 1, guru: 2, siswa: 3, kepsek: 4, kurikulum: 5 };
 
-type BackendUserSaveResult = { localUserId?: string; classNeedsAssignment: boolean };
+type BackendUserSaveResult = { localUserId?: string; classNeedsAssignment: boolean; classID?: number | null };
 
 async function saveBackendUser(form: UserFormState, editingId: string | null, db: DB): Promise<BackendUserSaveResult> {
   const backendUsers = (await adminAPI<BackendUserRecord[]>("/admin/users")).data || [];
@@ -1844,13 +2523,14 @@ async function saveBackendUser(form: UserFormState, editingId: string | null, db
     tanggal_lahir: backendUser?.TanggalLahir || "",
     jenis_kelamin: backendUser?.JenisKelamin || "",
     class_id: classID,
+    major_id: form.role === "siswa" ? (form.jurusanId || null) : null,
     status: form.status,
   });
   await adminAPI<null>(backendUser ? `/admin/users/${encodeURIComponent(backendUser.ID)}` : "/admin/users", {
     method: backendUser ? "PUT" : "POST",
     body,
   });
-  return { localUserId: localUser?.id, classNeedsAssignment };
+  return { localUserId: localUser?.id, classNeedsAssignment, classID };
 }
 
 function PageTeachers({ majors, onSave, onDelete, toast }:
@@ -2418,26 +3098,43 @@ export default function CittclassAdmin() {
     }
     const localEditingId = backendSave.localUserId
       || (editingId && db.users.some(user => user.id === editingId) ? editingId : null);
+    const classNameKey = form.kelas.trim().toLowerCase();
+    /* Prioritas: ID kelas dari form (auto-fill dari kelas terpilih), lalu cocokkan nama untuk data manual. */
+    const localClass = form.role !== "siswa"
+      ? undefined
+      : (form.classId && db.classes.find(c => c.id === form.classId))
+        || (form.backendClassId != null && db.classes.find(c => c.backendId === form.backendClassId))
+        || (classNameKey ? db.classes.find(c => c.name.trim().toLowerCase() === classNameKey) : undefined);
+    const backendClassId = form.role === "siswa"
+      ? (backendSave.classID ?? form.backendClassId ?? localClass?.backendId)
+      : undefined;
     const common = {
       name: form.name.trim(), email, password: form.password, role: form.role, status: form.status,
       nis: form.nis.trim() || undefined, nisn: form.nisn.trim() || undefined, nip: form.nip.trim() || undefined,
       jurusanId: form.role === "siswa" ? (form.jurusanId || undefined) : undefined,
       kelas: form.role === "siswa" ? (form.kelas.trim() || undefined) : undefined,
+      classId: form.role === "siswa"
+        ? (localClass?.id ?? (backendClassId != null ? String(backendClassId) : undefined))
+        : undefined,
+      backendClassId: form.role === "siswa" && backendClassId != null ? backendClassId : undefined,
     };
+    const syncClassBackendId = (prev: DB): DB => localClass && backendClassId != null
+      ? { ...prev, classes: prev.classes.map(c => c.id === localClass.id ? { ...c, backendId: backendClassId } : c) }
+      : prev;
     if (localEditingId) {
-      setDb(prev => !prev ? prev : {
+      setDb(prev => !prev ? prev : syncClassBackendId({
         ...prev,
         users: prev.users.map(u => u.id === localEditingId
           ? { ...u, ...common, subjects: form.role === "guru" ? (u.subjects ?? []) : undefined }
           : u),
-      });
+      }));
       pushActivity("akun", "Memperbarui akun", form.name.trim(), actorName);
       toast(backendSave.classNeedsAssignment
         ? `Akun ${form.name.trim()} diperbarui. Kelas ${form.kelas} perlu ditugaskan ke guru melalui menu Guru & Mapel.`
         : `Akun ${form.name.trim()} diperbarui.`);
     } else {
       const nu: User = { id: uid("u"), createdAt: Date.now(), ...common, subjects: form.role === "guru" ? [] : undefined };
-      setDb(prev => prev ? { ...prev, users: [nu, ...prev.users] } : prev);
+      setDb(prev => prev ? syncClassBackendId({ ...prev, users: [nu, ...prev.users] }) : prev);
       pushActivity("akun", `Menambahkan akun ${ROLE_LABEL[form.role].toLowerCase()}`, nu.name, actorName);
       toast(backendSave.classNeedsAssignment
         ? `Akun ${nu.name} berhasil dibuat. Kelas ${form.kelas} perlu ditugaskan ke guru melalui menu Guru & Mapel.`
@@ -2473,6 +3170,51 @@ export default function CittclassAdmin() {
     setDb(prev => prev ? { ...prev, users: prev.users.map(x => x.id === id ? { ...x, status: "nonaktif" } : x) } : prev);
     pushActivity("akun", `Menonaktifkan akun ${ROLE_LABEL[u.role].toLowerCase()}`, u.name, actorName);
     toast(`Akun ${u.name} dinonaktifkan.`);
+  }
+
+  /* ---------- Merge hasil import Excel ke state lokal ----------
+     Hanya siswa di created_students (sudah pasti tersimpan di DB) yang disisipkan.
+     Dedupe per id backend/email/NISN agar import ulang tidak menggandakan baris. */
+  function mergeImportedStudents(created: CreatedImportedStudent[]) {
+    if (!created.length) return;
+    setDb(prev => {
+      if (!prev) return prev;
+      const byBackendId = new Map(prev.classes.filter(c => c.backendId != null).map(c => [c.backendId as number, c]));
+      const byName = new Map(prev.classes.map(c => [c.name.trim().toLowerCase(), c]));
+      const knownIds = new Set(prev.users.map(u => u.id));
+      const knownEmails = new Set(prev.users.map(u => u.email.trim().toLowerCase()));
+      const knownNisn = new Set(prev.users.map(u => (u.nisn ?? "").trim().toUpperCase()).filter(Boolean));
+      const additions: User[] = [];
+      for (const cs of created) {
+        const nisnKey = (cs.nisn ?? "").trim().toUpperCase();
+        if (knownIds.has(cs.id) || knownEmails.has(cs.email.trim().toLowerCase()) || (nisnKey && knownNisn.has(nisnKey))) continue;
+        const schoolClass = (cs.class_id != null ? byBackendId.get(cs.class_id) : undefined)
+          || byName.get((cs.class_name ?? "").trim().toLowerCase());
+        const jurusanId = schoolClass ? prev.majors.find(m => m.id === schoolClass.majorId)?.id : undefined;
+        additions.push({
+          id: cs.id,
+          name: cs.name,
+          email: cs.email.trim().toLowerCase(),
+          password: "",
+          role: "siswa",
+          status: cs.status?.toLowerCase() === "nonaktif" ? "nonaktif" : "aktif",
+          createdAt: Date.now(),
+          nis: cs.nis?.trim() || undefined,
+          nisn: cs.nisn?.trim() || undefined,
+          jurusanId,
+          classId: schoolClass?.id ?? (cs.class_id != null ? String(cs.class_id) : undefined),
+          backendClassId: cs.class_id ?? schoolClass?.backendId,
+          kelas: cs.class_name?.trim() || schoolClass?.name || undefined,
+        });
+        knownIds.add(cs.id);
+        knownEmails.add(cs.email.trim().toLowerCase());
+        if (nisnKey) knownNisn.add(nisnKey);
+      }
+      if (!additions.length) return prev;
+      return { ...prev, users: [...additions, ...prev.users] };
+    });
+    pushActivity("akun", `Mengimport ${created.length} siswa dari Excel`, undefined, actorName);
+    toast(`${created.length} siswa berhasil diimport dan ditambahkan ke daftar.`);
   }
 
   /* ---------- CRUD jurusan ---------- */
@@ -2559,7 +3301,7 @@ export default function CittclassAdmin() {
         ...prev,
         classes: prev.classes.map(c => c.id === editingId ? { ...c, ...savedData, backendId } : c),
         users: prev.users.map(user => user.role === "siswa" && user.kelas === existingClass?.name
-          ? { ...user, kelas: name }
+          ? { ...user, kelas: name, classId: editingId, backendClassId: backendId }
           : user),
       } : prev);
       pushActivity("kelas", "Memperbarui data kelas", name, actorName);
@@ -2641,7 +3383,7 @@ export default function CittclassAdmin() {
       <div className="cc-main">
         <header className="cc-topbar">
           <div>
-            <p className="cc-crumb">Admin / {PAGE_META[page].crumb}</p>
+            <p className="cc-crumb">{page === "majors" ? "ADMIN / MANAJEMEN" : `Admin / ${PAGE_META[page].crumb}`}</p>
             <h2>{PAGE_META[page].title}</h2>
           </div>
           <TopClock />
@@ -2655,7 +3397,7 @@ export default function CittclassAdmin() {
           {page === "classes" && <PageClasses classes={db.classes} majors={db.majors} users={db.users} onSave={saveClass} onDeactivate={deactivateClass} onSaveMajor={saveMajor} onDeleteMajor={deleteMajor} />}
           {page === "majors" && (
             <PageMajors classes={db.classes} majors={db.majors} users={db.users}
-              onSaveUser={saveUser} onDeleteUser={deleteUser} />
+              onSaveUser={saveUser} onDeleteUser={deleteUser} onImportedStudents={mergeImportedStudents} />
           )}
           {page === "teachers" && (
             <PageTeachers majors={db.majors}

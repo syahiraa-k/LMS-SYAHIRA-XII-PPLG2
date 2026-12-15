@@ -18,7 +18,7 @@ const studentNav: { id: StudentSection; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "materials", label: "Materi", icon: BookOpen },
   { id: "quizzes", label: "Quiz & Latihan", icon: CircleHelp }, { id: "assignments", label: "Tugas", icon: ClipboardList },
   { id: "projects", label: "Project", icon: GraduationCap }, { id: "exams", label: "Ujian", icon: ClipboardCheck },
-  { id: "grades", label: "Nilai", icon: Activity }, { id: "profile", label: "Profil", icon: Users },
+  { id: "grades", label: "Nilai", icon: Activity },
 ];
 const monitorNav: Record<"kepsek" | "kurikulum", { id: MonitorSection; label: string; icon: LucideIcon }[]> = {
   kepsek: [
@@ -123,7 +123,7 @@ export default function RolePanel({ role }: { role: PanelRole }) {
     {mobileOpen && <button className="role-scrim" aria-label="Tutup menu" onClick={() => setMobileOpen(false)} />}
     <aside className={`role-sidebar${mobileOpen ? " mobile-open" : ""}`}>
       <Link href="/" className="role-brand"><span className="role-brand-mark">C</span><span>Citt<span>Class</span><small>{roleTitles[role].toUpperCase()}</small></span></Link>
-      <div className="role-school"><span className="role-school-emblem">S</span><span><b>SMK Negeri 2 Nusantara</b><small>Tahun Ajaran 2026/2027</small></span><ChevronDown size={14}/></div>
+      {role !== "siswa" && <div className="role-school"><span className="role-school-emblem">S</span><span><b>SMK Negeri 2 Nusantara</b><small>Tahun Ajaran 2026/2027</small></span><ChevronDown size={14}/></div>}
       <span className="role-nav-caption">MENU UTAMA</span>
       <nav className="role-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={currentSection === id ? "active" : ""} onClick={() => switchSection(id)}><Icon size={17}/><span>{label}</span></button>)}</nav>
       <div className="role-sidebar-bottom"><div className="role-help"><span><ShieldCheck size={17}/></span><b>{role === "siswa" ? "Butuh bantuan belajar?" : "Akses monitoring"}</b><small>{role === "siswa" ? "Hubungi guru mata pelajaranmu." : "Data ditampilkan untuk pemantauan."}</small></div><button className="role-logout" onClick={signOut}><LogOut size={16}/>Keluar dari akun</button></div>
