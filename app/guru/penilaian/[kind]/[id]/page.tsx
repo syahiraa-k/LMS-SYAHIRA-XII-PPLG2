@@ -97,6 +97,25 @@ function formatScore(value: number | null | undefined) {
   return value == null ? "Belum tersedia" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
 }
 
+async function downloadExcel(path: string, token: string, filename: string) {
+  const response = await fetch(`${API_URL}/api${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Gagal mengunduh Excel (HTTP ${response.status}): ${text}`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export default function PenilaianDetailPage() {
   const { kind, id } = useParams<{ kind: string; id: string }>();
   const router = useRouter();
@@ -106,6 +125,7 @@ export default function PenilaianDetailPage() {
   const [classes, setClasses] = useState<{ id: number; name: string }[]>([]);
   const [students, setStudents] = useState<StudentGradeRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exportLoading, setExportLoading] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -418,6 +438,24 @@ export default function PenilaianDetailPage() {
   const IconMap: Record<string, React.ElementType> = { quiz: CircleHelp, ujian: CalendarDays, tugas: ClipboardList, project: GraduationCap };
   const Icon = IconMap[kind] || CircleHelp;
 
+  const handleExportExcel = async () => {
+    const token = localStorage.getItem("cittclass_session_v1");
+    if (!token) return;
+    try {
+      setExportLoading(true);
+      const title = assessment?.title || "Penilaian";
+      const safeTitle = String(title).replace(/[^A-Za-z0-9]/g, "_");
+      const kindExport = kind === "quiz" || kind === "ujian"
+        ? `/teacher/quizzes/${encodeURIComponent(id)}/results/export`
+        : `/teacher/assignments/${encodeURIComponent(id)}/results/export`;
+      await downloadExcel(kindExport, token, `Hasil_${assessment?.kind || kind}_${safeTitle}.xlsx`);
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Gagal mengunduh Excel.");
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="teacher-app">
@@ -608,6 +646,9 @@ export default function PenilaianDetailPage() {
                     <option value="submitted-desc">Pengumpulan Terbaru</option>
                   </select>
                 </div>
+                <button className="t-button t-primary" onClick={handleExportExcel} disabled={exportLoading} style={{ height: 27, padding: "0 10px", fontSize: 11 }}>
+                  {exportLoading ? "Mengunduh…" : "Ekspor Excel (.xlsx)"}
+                </button>
               </div>
             </div>
 

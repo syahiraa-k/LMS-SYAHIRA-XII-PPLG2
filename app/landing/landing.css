@@ -358,3 +358,113 @@
 .landing-page .department-code,.landing-page .trust-aside { color: #9FADEB !important; }
 .landing-page .trust-monogram { color:#040910 !important;background:#A7D8FF !important; }
 .landing-page .landing-page :focus-visible,.landing-page :focus-visible { outline-color: #A7D8FF !important; }
+
+/* Readability and mobile refinements for the active landing page. */
+.landing-page .landing-brand > span:last-child { color:#FFFFFF !important; }
+.landing-page .landing-brand > span:last-child > span { color:#A7D8FF !important; }
+.landing-page .hero-float-card {
+  color:#FFFFFF !important;
+  border-color:#25234A !important;
+  background:#0F0920 !important;
+}
+.landing-page .hero-float-card b { color:#FFFFFF !important; }
+.landing-page .hero-float-card small { color:#9FADEB !important; }
+.landing-page .hero-float-card > span:first-child,
+.landing-page .hero-check-card > span:first-child {
+  color:#040910 !important;
+  background:#A7D8FF !important;
+}
+.landing-page .hero-float-card > svg:last-child { color:#A7D8FF !important; }
+.landing-page .device-screen { background:#040910 !important; }
+.landing-page .device-topbar { color:#FFFFFF !important;background:#0F0920 !important; }
+.landing-page .device-brand-mark { color:#040910 !important;background:#A7D8FF !important; }
+.landing-page .device-welcome { color:#FFFFFF !important;background:#0F0920 !important; }
+.landing-page .device-welcome small,.landing-page .device-welcome > span { color:#9FADEB !important; }
+.landing-page .device-welcome b { color:#FFFFFF !important; }
+.landing-page .device-course { color:#FFFFFF !important;background:#25234A !important; }
+.landing-page .device-course small { color:#9FADEB !important; }
+.landing-page .device-course b { color:#FFFFFF !important; }
+.landing-page .device-course-icon { color:#040910 !important;background:#A7D8FF !important; }
+.landing-page .device-progress { color:#FFFFFF !important;background:#25234A !important; }
+.landing-page .device-progress small { color:#9FADEB !important; }
+.landing-page .device-progress > i { background:#0F0920 !important; }
+.landing-page .device-progress > i span { background:#A7D8FF !important; }
+.landing-page .landing-departments { background:#040910 !important; }
+.landing-page .landing-department-card {
+  color:#FFFFFF !important;
+  border-color:#25234A !important;
+  background:#25234A !important;
+}
+.landing-page .department-count {
+  color:#FFFFFF !important;
+  border-color:#25234A !important;
+  background:#0F0920 !important;
+}
+.landing-page .department-count b { color:#FFFFFF !important; }
+.landing-page .department-count small { color:#9FADEB !important; }
+.landing-page .department-code {
+  color:#A7D8FF !important;
+  border-color:#9FADEB !important;
+  background:#0F0920 !important;
+}
+.landing-page .landing-department-card h3 { color:#FFFFFF !important; }
+.landing-page .landing-department-card p { color:#9FADEB !important; }
+.landing-page .department-icon { color:#040910 !important;background:#A7D8FF !important; }
+.landing-page .department-arrow { color:#A7D8FF !important; }
+.landing-page .department-source { color:#9FADEB !important; }
+.landing-page .showcase-benefits li { color:#9FADEB !important; }
+.landing-page .showcase-benefits li > span {
+  color:#040910 !important;
+  background:#A7D8FF !important;
+}
+.landing-page .landing-text-link { color:#A7D8FF !important; }
+.landing-page .mock-window-label,.landing-page .mock-nav-label,
+.landing-page .mock-nav-item,.landing-page .mock-sidebar-bottom,
+.landing-page .mock-main-top,.landing-page .mock-section-title,
+.landing-page .mock-section-title small,.landing-page .mock-class-card > small,
+.landing-page .mock-percent,.landing-page .mock-upcoming small { color:#9FADEB !important; }
+.landing-page .mock-brand,.landing-page .mock-section-title b,
+.landing-page .mock-welcome h3,.landing-page .mock-welcome p,
+.landing-page .mock-class-card > b,.landing-page .mock-upcoming b { color:#FFFFFF !important; }
+.landing-page .mock-brand > span,.landing-page .mock-welcome-art,
+.landing-page .mock-class-icon,.landing-page .mock-upcoming-icon {
+  color:#040910 !important;
+  background:#A7D8FF !important;
+}
+.landing-page .mock-nav-item.selected { color:#FFFFFF !important;background:#25234A !important; }
+.landing-page .mock-progress { background:#0F0920 !important; }
+.landing-page .mock-progress i { background:#A7D8FF !important; }
+.landing-page .trust-panel {
+  border-color:#25234A !important;
+  background:linear-gradient(115deg,#0F0920 0%,#25234A 100%) !important;
+}
+.landing-page .trust-copy > p,.landing-page .trust-points span { color:#9FADEB !important; }
+.landing-page .trust-points svg { color:#A7D8FF !important; }
+.landing-page .trust-aside {
+  color:#FFFFFF !important;
+  border-color:#25234A !important;
+  background:#0F0920 !important;
+}
+.landing-page .trust-aside small { color:#9FADEB !important; }
+.landing-page .trust-aside > svg { color:#A7D8FF !important; }
+.landing-page .trust-monogram { color:#040910 !important;background:#A7D8FF !important; }
+.landing-page .footer-brand-col > p,.landing-page .footer-main h2 { color:#FFFFFF !important; }
+.landing-page .footer-brand-note,.landing-page .footer-nav-col a,
+.landing-page .footer-contact-col > p,.landing-page .footer-social-col > p,
+.landing-page .footer-bottom,.landing-page .social-hint { color:#9FADEB !important; }
+.landing-page .footer-contact-link,.landing-page .footer-contact-link svg { color:#A7D8FF !important; }
+
+@media (max-width: 760px) {
+  .landing-page .landing-nav-wrap { position:relative;top:auto; }
+  .landing-page section[id] { scroll-margin-top:18px; }
+}
+@media (max-width: 560px) {
+  .landing-page .footer-main { grid-template-columns:1fr;gap:22px; }
+  .landing-page .footer-brand-col { grid-column:auto; }
+}
+@media (max-width: 430px) {
+  .landing-page .landing-feature-card h3 { font-size:13px; }
+  .landing-page .landing-feature-card p { font-size:10px; }
+  .landing-page .landing-department-card h3 { font-size:12px; }
+  .landing-page .landing-department-card p { font-size:9px; }
+}

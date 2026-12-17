@@ -2533,6 +2533,160 @@ async function saveBackendUser(form: UserFormState, editingId: string | null, db
   return { localUserId: localUser?.id, classNeedsAssignment, classID };
 }
 
+function TeacherImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<any>(null);
+  const [result, setResult] = useState<any>(null);
+  const [busy, setBusy] = useState<"preview" | "import" | "template" | null>(null);
+  const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFile(null); setPreview(null); setResult(null); setBusy(null); setError("");
+    if (fileRef.current) fileRef.current.value = "";
+  }, [open]);
+
+  const handleClose = () => { if (!busy) onClose(); };
+  const pickFile = (f: File | null) => {
+    setError(""); setPreview(null); setResult(null);
+    if (!f) { setFile(null); return; }
+    if (!/\.xlsx$/i.test(f.name)) { setError("File harus berformat .xlsx. Unduh template untuk format yang benar."); setFile(null); return; }
+    setFile(f);
+  };
+  const buildFormData = (mode: "preview" | "import") => {
+    const fd = new FormData();
+    if (file) fd.append("file", file);
+    fd.append("mode", mode);
+    return fd;
+  };
+  const runPreview = async () => {
+    if (!file || busy) return;
+    setBusy("preview"); setError("");
+    try {
+      const res = await adminImportAPI("/admin/import/teachers", buildFormData("preview"));
+      setPreview(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memeriksa file Excel.");
+    } finally { setBusy(null); }
+  };
+  const runImport = async () => {
+    if (!file || busy) return;
+    setBusy("import"); setError("");
+    try {
+      const res = await adminImportAPI("/admin/import/teachers", buildFormData("import"));
+      setResult(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Import gagal. Periksa kembali file Anda.");
+    } finally { setBusy(null); }
+  };
+  const downloadTemplate = async () => {
+    if (busy) return;
+    setBusy("template"); setError("");
+    try {
+      let token = localStorage.getItem(ADMIN_BACKEND_SESSION_KEY);
+      if (!token && localStorage.getItem("cittclass_demo_role") === "admin") {
+        token = localStorage.getItem(BACKEND_SESSION_KEY);
+      }
+      if (!token) throw new Error("Sesi backend admin tidak ditemukan. Keluar lalu masuk kembali sebagai admin.");
+      const resp = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/admin/import/teacher-template`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) throw new Error(`Gagal mengunduh template (HTTP ${resp.status}).`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "template-import-guru.xlsx";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengunduh template Excel.");
+    } finally { setBusy(null); }
+  };
+
+  const active = result ?? preview;
+  return (
+    <Modal open={open} onClose={handleClose} width={720}
+      title="Import Excel Guru"
+      sub="Unggah file, periksa validasinya, lalu konfirmasi import. Guru baru yang valid saja yang dibuatkan akun.">
+      <div className="cc-modal-body">
+        <div className="cc-ks-imp-info">
+          <p><strong>Format kolom:</strong> Nama Guru, NIP, Email, Password.</p>
+          <p>NIP dan Email harus unik. Password akan disimpan dalam bentuk hash. Akun lama tidak diubah.</p>
+        </div>
+        <div className="cc-ks-imp-drop">
+          <Icon name="file" size={26} />
+          <div className="cc-ks-imp-drop-text">
+            <b>{file ? file.name : "Belum ada file dipilih"}</b>
+            <span>{file ? `${(file.size / 1024).toFixed(1)} KB · .xlsx` : "Pilih file .xlsx sesuai template."}</span>
+          </div>
+          <button type="button" className="cc-btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+            <Icon name="upload" size={15} /> Pilih File
+          </button>
+          <input ref={fileRef} type="file" accept=".xlsx" hidden
+            onChange={e => { pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+        </div>
+        {error && <p className="cc-ks-imp-error" role="alert">{error}</p>}
+        {active && (
+          <>
+            <div className="cc-ks-imp-summary" aria-label="Ringkasan import">
+              <span className="cc-ks-imp-chip">Total <b>{active.summary?.total ?? 0}</b></span>
+              <span className="cc-ks-imp-chip ok">Diimport <b>{active.summary?.imported ?? 0}</b></span>
+              <span className="cc-ks-imp-chip bad">Tidak Valid <b>{active.summary?.invalid ?? 0}</b></span>
+            </div>
+            {(active.rows || []).length === 0
+              ? <p className="cc-ks-imp-desc">Tidak ada data guru pada file yang diunggah.</p>
+              : (
+                <div className="cc-ks-imp-rows">
+                  {(active.rows || []).map((r: any, i: number) => (
+                    <div className="cc-ks-imp-row" key={`t-${r.sheet}-${r.row}-${i}`}>
+                      <div className="cc-ks-imp-row-main">
+                        <span className="cc-ks-imp-rownum mono">Baris {r.row}</span>
+                        <div className="cc-ks-imp-row-id">
+                          <b>{r.name || "—"}</b>
+                          <span>{r.nip ? `NIP ${r.nip}` : "NIP —"}</span>
+                          <span>{r.email || "Email —"}</span>
+                        </div>
+                        <span className={`cc-ks-imp-badge is-${r.status}`}>{r.status}</span>
+                      </div>
+                      <p className="cc-ks-imp-reason">{r.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </>
+        )}
+      </div>
+      <div className="cc-modal-foot">
+        <button type="button" className="cc-btn" onClick={downloadTemplate} disabled={!!busy}>
+          <Icon name="download" size={15} />{busy === "template" ? "Mengunduh…" : "Download Template"}
+        </button>
+        <span className="cc-spacer" />
+        {!result && (
+          <>
+            <button type="button" className="cc-btn" onClick={handleClose} disabled={!!busy}>Batal</button>
+            {!preview ? (
+              <button type="button" className="cc-btn cc-btn-primary" onClick={runPreview} disabled={!file || !!busy}>
+                <Icon name="check" size={15} />{busy === "preview" ? "Memeriksa…" : "Periksa File"}
+              </button>
+            ) : (
+              <button type="button" className="cc-btn cc-btn-primary" onClick={runImport}
+                disabled={!file || !!busy || (preview.summary?.ready ?? 0) === 0}>
+                <Icon name="upload" size={15} />{busy === "import" ? "Mengimport…" : `Import ${(preview.summary?.ready ?? 0)} Guru Baru`}
+              </button>
+            )}
+          </>
+        )}
+        {result && (
+          <button type="button" className="cc-btn cc-btn-primary" onClick={handleClose} disabled={!!busy}>
+            <Icon name="check" size={15} />Selesai
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function PageTeachers({ majors, onSave, onDelete, toast }:
   {
     majors: Major[];
@@ -2554,6 +2708,7 @@ function PageTeachers({ majors, onSave, onDelete, toast }:
   const [subInput, setSubInput] = useState("");
   const [newClassName, setNewClassName] = useState("");
   const [savingClass, setSavingClass] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const refreshTeachers = useCallback(async () => {
     setLoadError("");
@@ -2672,6 +2827,7 @@ function PageTeachers({ majors, onSave, onDelete, toast }:
           <h3>Guru</h3>
           <span className="cc-spacer" />
           <button className="cc-btn" onClick={() => setModal({ open: true, editing: null })}><Icon name="plus" size={14} />Tambah</button>
+          <button className="cc-btn" onClick={() => setImportOpen(true)}><Icon name="upload" size={14} />Import Excel</button>
         </div>
         <div style={{ padding: "12px 12px 0" }}>
           <div className="cc-search" style={{ width: "100%" }}>
@@ -2773,6 +2929,7 @@ function PageTeachers({ majors, onSave, onDelete, toast }:
       <ConfirmModal open={!!del} title="Hapus akun guru?" confirmLabel="Hapus" onClose={() => setDel(null)}
         message={<>Akun guru <strong>{del?.name}</strong> akan dihapus. Guru yang masih memiliki materi, tugas, atau jadwal tidak dapat dihapus sampai data tersebut dipindahkan atau dihapus.</>}
         onConfirm={() => { if (del) void deleteTeacher(del); setDel(null); }} />
+      <TeacherImportModal open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

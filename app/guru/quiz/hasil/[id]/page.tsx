@@ -49,11 +49,31 @@ function formatSubmittedAt(value?: string | null) {
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
+async function downloadExcel(path: string, token: string, filename: string) {
+  const response = await fetch(`${API_URL}/api${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Gagal mengunduh Excel (HTTP ${response.status}): ${text}`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export default function QuizResultsPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [loaded, setLoaded] = useState<{ routeId: string; data: AssessmentResults; classes: TeacherContext["classes"] } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [exportLoading, setExportLoading] = useState(false);
   const [requestedId, setRequestedId] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -93,6 +113,21 @@ export default function QuizResultsPage() {
     && (statusFilter === "Semua status" || student.status === statusFilter)), [data, query, statusFilter]);
   const className = data?.assessment.class_id == null ? "—" : classes.find(item => item.id === data.assessment.class_id)?.name || `Kelas ${data.assessment.class_id}`;
 
+  const handleExportExcel = async () => {
+    const token = localStorage.getItem("cittclass_session_v1");
+    if (!token) return;
+    try {
+      setExportLoading(true);
+      const title = data?.assessment.title || "Penilaian";
+      const safeTitle = String(title).replace(/[^A-Za-z0-9]/g, "_");
+      await downloadExcel(`/teacher/quizzes/${encodeURIComponent(id)}/results/export`, token, `Hasil_${data?.assessment.kind || "Quiz"}_${safeTitle}.xlsx`);
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Gagal mengunduh Excel.");
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   return <div className="teacher-app">
     <aside className="teacher-sidebar">
       <Link href="/guru" className="teacher-brand"><span className="teacher-brand-mark">C</span><span>Citt<span>Class</span><small>RUANG GURU</small></span></Link>
@@ -122,6 +157,9 @@ export default function QuizResultsPage() {
             <div className="panel-heading"><div><h2>Peserta</h2><p>Progres dan nilai seluruh siswa pada kelas ini.</p></div><div className="table-tools">
               <label className="teacher-search"><Search size={16} /><input aria-label="Cari nama siswa" placeholder="Cari nama siswa..." value={query} onChange={event => setQuery(event.target.value)} /></label>
               <select className="period-select" aria-label="Filter status pengerjaan" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option>Semua status</option>{Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+              <button className="t-button t-primary" onClick={handleExportExcel} disabled={exportLoading} style={{ height: 27, padding: "0 10px", fontSize: 11 }}>
+                {exportLoading ? "Mengunduh…" : "Ekspor Excel (.xlsx)"}
+              </button>
             </div></div>
             <div className="activity-table-wrap"><table className="activity-table"><thead><tr><th>NAMA SISWA</th><th>NIS</th><th>NISN</th><th>STATUS PENGERJAAN</th><th>STATUS PENILAIAN</th><th>NILAI FINAL</th><th>WAKTU PENGUMPULAN</th><th>AKSI</th></tr></thead>
               <tbody>{visibleStudents.length ? visibleStudents.map(student => <tr key={student.student_id}>
